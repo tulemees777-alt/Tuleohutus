@@ -3759,6 +3759,24 @@ function plaaniPunkt(e,t){
   else { const L=liigiLeht(t); S=L&&L.S2; j=L?L.j2:-1; if(!S){ S=seadmeSkeem(); j=vaikeLeht(pk(),aktiivneLeht); } }
   return {j, S, x:(e.clientX-r.left)/r.width*S.laius, y:(e.clientY-r.top)/r.height*lehtKorgus(S,j)};
 }
+/* uue nime kontroll: kustuti/voolik peab algama TK/TTV + number; ukse nimi on vaba (nt TTU 2.1 või 104-SU-74).
+   Tagastab {kood} või {viga}. */
+function kontrolliNimi(nimi, t, m, lubaSama){
+  let kood=String(nimi||'').replace(/\s+/g,' ').trim();
+  if(!kood) return {viga:'Nimi on tühi'};
+  if(t!=='uks' || LIIGI_MUSTER.uks.test(kood.toUpperCase().replace(/^([A-ZÕÄÖÜ]+)[\s.\-]?/,'$1 '))){
+    kood=kood.toUpperCase().replace(/^([A-ZÕÄÖÜ]+)[\s.\-]?/,'$1 ').replace(/\s+/g,' ').trim();
+    if(!LIIGI_MUSTER[t].test(kood)) return {viga:'Nimi peab algama '+LIIGI_EESLIIDE[t]+' ja numbriga'};
+  }else{
+    if(LIIGI_MUSTER.tk.test(kood)||LIIGI_MUSTER.ttv.test(kood)) return {viga:'Ukse nimi ei saa alata TK või TTV-ga'};
+    if(kood.length>24) return {viga:'Nimi on liiga pikk (kuni 24 märki)'};
+    if(!/\d/.test(kood)) return {viga:'Nimes peab olema vähemalt üks number'};
+  }
+  const kk=kood.toUpperCase();
+  const olemas=['tk','ttv','uks'].some(x=>((andmed[m]||{})[x]||[]).some(q=>q.kood.toUpperCase()===kk && q.kood!==lubaSama));
+  if(olemas) return {viga:kood+' on juba nimekirjas'};
+  return {kood};
+}
 function soovitaNimi(j,t,S){
   t=t||skeemiTyyp; S=S||seadmeSkeem(); const ee=LIIGI_EESLIIDE[t], mus=LIIGI_MUSTER[t];
   const koodid=((andmed[valitudMaja()]||{})[t]||[]).map(s=>s.kood).concat(Object.keys(S.sildid));
@@ -3789,8 +3807,8 @@ async function paigutaPuudutus(e){
   }else if(paigutus.uus){
     const nimi=await kysiNimi(soovitaNimi(pt.j,t,S),t);
     if(!nimi) return;
-    const kood=nimi.toUpperCase().replace(/^([A-ZÕÄÖÜ]+)[\s.\-]?/,'$1 ').replace(/\s+/g,' ').trim();
-    if(!LIIGI_MUSTER[t].test(kood)){ teade('Nimi peab algama '+(t==='uks'?'TTU, TEU või E':LIIGI_EESLIIDE[t])+' ja numbriga'); return; }
+    const kn=kontrolliNimi(nimi, t, m); if(kn.viga){ teade(kn.viga); return; }
+    const kood=kn.kood;
     if(S.sildid[kood]){ teade(kood+' on juba skeemil'); return; }
     ajaluguLisa();
     lisaPuuduvadSeadmed(m, t, [kood]); salvestaAndmed();
@@ -3809,13 +3827,33 @@ async function margiMenyy(kood, ikoonilt){
   const uks=liikKoodile(kood)==='uks';
   if(uks) nupud.push({tekst:'✥ Liiguta koos noolega', klass:'tavaline', vaartus:'kn'});
   else if(a[8]) nupud.push({tekst:'↗ Liiguta noolega', klass:'tavaline', vaartus:'n'});
+  nupud.push({tekst:'✎ Muuda nime', klass:'tavaline', vaartus:'nimi'});
   const v=await kysi(kood, 'Mida teen selle märgiga?', nupud.concat([
     {tekst:'🗑 Kustuta '+(LIIGI_NIMI1[liikKoodile(kood)]||'kustuti'), klass:'ohtlik', vaartus:'k'},
     {tekst:'Tühista', klass:'peamine', vaartus:null}]));
   if(v==='kn'){ paigutus.koosLohe=kood; paigutus.mark=kood; joonistaSildid(); renderPaigutus(); teade('Tõmba tähist – nool liigub kaasa'); return; }
   if(v==='n'){ paigutus.noolLohe=kood; paigutus.liiguta=null; renderPaigutus(); teade('Tõmba märki näpuga – nool jääb '+kood+' kohale'); return; }
   if(v==='a'){ kysiSalvestus(()=>avaSkeemiltKaart(kood)); return; }
+  if(v==='nimi'){ await nimetaYmber(kood); return; }
   if(v==='k'){ paigutus.mark=null; await kustutaSeade(valitudMaja(), kood); renderPaigutus(); joonistaSildid(); }
+}
+/* nime muutmine: nimekirjas, skeemil ja fotodel jääb kõik muu samaks */
+async function nimetaYmber(vana){
+  const m=valitudMaja(), l=leiaSeade(m,vana); if(!l) return;
+  const nimi=await kysiNimi(vana, l.ty, 'Uus nimi: '+vana);
+  if(!nimi || nimi===vana) return;
+  const kn=kontrolliNimi(nimi, l.ty, m, vana); if(kn.viga){ teade(kn.viga); return; }
+  const uus=kn.kood; if(uus===vana) return;
+  ajaluguLisa();
+  l.s.kood=uus;
+  const sk=m+':'+l.ty, S=SKEEMI_SILDID[sk];
+  if(S && S.sildid[vana]){ S.sildid[uus]=S.sildid[vana]; delete S.sildid[vana]; await salvestaSkeem(sk); }
+  if(l.s.kustutatudKoht && l.s.kustutatudKoht.a) l.s.kustutatudKoht.sk=sk;
+  for(const id of (l.s.fotod||[])){ const r=await fotoKirje(id); if(r){ r.kood=uus; try{ await fotoSalvesta(r); }catch(e){} } }
+  salvestaAndmed();
+  if(paigutus.mark===vana) paigutus.mark=uus;
+  renderPaigutus(); joonistaSildid();
+  teade(vana+' → '+uus+'. Vana QR-silt enam ei tööta, prindi uus.');
 }
 /* seadme kustutamine: kaob skeemilt, nimekirja / Excelisse / aruandesse jääb märge „Kustutatud pp.kk.aaaa“ */
 function tanaIso(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -3844,11 +3882,11 @@ async function taastaSeade(m, kood){
   return true;
 }
 /* nime küsimine uuele seadmele */
-function kysiNimi(soovitus,t){
+function kysiNimi(soovitus,t,pealkiri){
   return new Promise(ok=>{
     const k=document.getElementById('nimeKate'), i=document.getElementById('nimeSisend');
     i.value=soovitus||''; k.style.display='flex';
-    document.getElementById('nimePealkiri').textContent='Uue '+({tk:'kustuti',ttv:'vooliku',uks:'ukse'}[t||skeemiTyyp]||'kustuti')+' number';
+    document.getElementById('nimePealkiri').textContent=pealkiri||('Uue '+({tk:'kustuti',ttv:'vooliku',uks:'ukse'}[t||skeemiTyyp]||'kustuti')+((t||skeemiTyyp)==='uks'?' nimi (nt TTU 2.1 või 104-SU-74)':' number'));
     setTimeout(()=>{ i.focus(); i.select(); },50);
     const lopp=v=>{ k.style.display='none'; document.getElementById('nimeOk').onclick=null; document.getElementById('nimeEi').onclick=null; i.onkeydown=null; ok(v); };
     const avatud=Date.now();
