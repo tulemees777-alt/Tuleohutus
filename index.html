@@ -546,7 +546,7 @@
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus">Evakor OÜ · versioon 30.11.2026-CI</div>
+    <div class="jalus">Evakor OÜ · versioon 30.11.2026-CJ</div>
   </div>
 </div>
 
@@ -2551,6 +2551,10 @@ async function ekspordiKoik(){
       +'<span><b>Linnukesega:</b> täielik varukoopia. Kasuta, kui tahad andmed alles hoida või teise telefoni viia.</span>'
       +'<span><b>Ilma linnukeseta:</b> väike fail. Kasuta, kui saadad faili äpi uuendamiseks.</span>';
     t.appendChild(kast); linnuke=kast.querySelector('input');
+  }else{
+    const kast=document.createElement('div'); kast.className='ekspFoto'; kast.style.color='#777';
+    kast.textContent='Fotod: selles telefonis selle maja fotosid ei ole.';
+    document.getElementById('kysiTekst').appendChild(kast);
   }
   if(!(await p)) return;
   const koosFotodega=!!(linnuke&&linnuke.checked);
