@@ -528,27 +528,25 @@
     </div>
 
     <div class="rida">
-      <button class="nupp" onclick="document.getElementById('failImport').click()"><svg class="marki" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button class="nupp" onclick="valiImport()"><svg class="marki" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
         <rect width="48" height="48" fill="#fff"/>
         <path d="M24 8 v20 M15 20 l9 9 9-9" stroke="#2D3134" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M10 39 h28" stroke="#2D3134" stroke-width="4.5" stroke-linecap="round"/>
       </svg>Import</button>
-      <button class="nupp" onclick="eksport()"><svg class="marki" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button class="nupp" onclick="valiEksport()"><svg class="marki" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
         <rect width="48" height="48" fill="#fff"/>
         <path d="M24 28 V8 M15 16 l9-9 9 9" stroke="#2D3134" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M10 39 h28" stroke="#2D3134" stroke-width="4.5" stroke-linecap="round"/>
       </svg>Eksport</button>
       <input type="file" id="failImport" accept=".csv,.xlsx,.xls,.xlsm">
     </div>
-    <div class="rida" style="margin-top:12px">
-      <button class="nupp" onclick="ekspordiKoik()" title="Tabelid, skeemid ja soovi korral fotod ühes failis">Ekspordi kõik</button>
-      <button class="nupp" onclick="document.getElementById('failTaasta').click()" title="Loe sisse „Ekspordi kõik“ fail">Taasta varukoopiast</button>
+    <div style="display:none">
       <input type="file" id="failTaasta" accept=".json,application/json" style="display:none">
     </div>
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus">Evakor OÜ · versioon 30.11.2026-CH</div>
+    <div class="jalus">Evakor OÜ · versioon 30.11.2026-CI</div>
   </div>
 </div>
 
@@ -2515,6 +2513,19 @@ async function fotoKirje(id){
     return await new Promise((ok,viga)=>{ const q=db.transaction('fotod').objectStore('fotod').get(id); q.onsuccess=()=>ok(q.result||null); q.onerror=()=>viga(q.error); });
   }catch(e){ return null; }
 }
+/* esilehe Import / Eksport: alammenüü – ainult tabel (Excel) või kõik (tabelid + skeemid + fotod) */
+async function valiEksport(){
+  if(!valitudMaja()){ teade('Vali kõigepealt maja'); return; }
+  const v=await kysi('Eksport', 'Ainult tabel: Exceli fail kliendile saatmiseks ja printimiseks.\nKõik: tabelid, skeemid ja soovi korral fotod ühes äpi failis – varukoopiaks, teise telefoni viimiseks või äpi uuendamiseks.',
+    [{tekst:'Ainult tabel (Excel)', klass:'peamine', vaartus:'t'},{tekst:'Kõik: tabelid, skeemid, fotod', klass:'tavaline', vaartus:'k'},{tekst:'Loobu', klass:'tavaline', vaartus:null}]);
+  if(v==='t') eksport(); else if(v==='k') ekspordiKoik();
+}
+async function valiImport(){
+  if(!valitudMaja()){ teade('Vali kõigepealt maja'); return; }
+  const v=await kysi('Import', 'Ainult tabel: Exceli või CSV fail.\nKõik: äpi fail (.evakor.json), mis on tehtud valikuga „Eksport → Kõik“. Toob tabelid, skeemid ja fotod.',
+    [{tekst:'Ainult tabel (Excel)', klass:'peamine', vaartus:'t'},{tekst:'Kõik: tabelid, skeemid, fotod', klass:'tavaline', vaartus:'k'},{tekst:'Loobu', klass:'tavaline', vaartus:null}]);
+  if(v==='t') document.getElementById('failImport').click(); else if(v==='k') document.getElementById('failTaasta').click();
+}
 async function ekspordiKoik(){
   const m=valitudMaja();
   if(!m){ teade('Vali kõigepealt maja'); return; }
@@ -2555,16 +2566,16 @@ async function taastaVarukoopiast(f){
   let p=null;
   try{ p=JSON.parse(await f.text()); }catch(e){ teade('Faili lugemine ebaõnnestus – see ei ole äpi varukoopia'); return; }
   if(p&&p.tyyp==='rovalis-skeem'){ teade('See on ainult skeemide fail – kasuta skeemi vaates „Impordi skeem“'); return; }
-  if(!p||p.tyyp!=='evakor-koik'||!p.maja||!p.andmed){ teade('See fail ei ole „Ekspordi kõik“ varukoopia'); return; }
+  if(!p||p.tyyp!=='evakor-koik'||!p.maja||!p.andmed){ teade('See fail ei ole „Eksport → Kõik“ fail'); return; }
   const m=p.maja, a=p.andmed, majaNimi=(p.majaAndmed&&p.majaAndmed.nimi)||(majad[m]&&majad[m].nimi)||m;
   const vana=andmed[m]||{tk:[],ttv:[],uks:[]};
   const lehti=(p.skeemid||[]).reduce((n,x)=>n+(x.lehed||[]).length,0);
   const kp=p.aeg?kuupEst(String(p.aeg).slice(0,10)):'';
-  const tekst='Varukoopia'+(kp?' kuupäevaga '+kp:'')+'.\n'
+  const tekst='Fail'+(kp?' kuupäevaga '+kp:'')+'.\n'
     +'Tulekustutid: '+(vana.tk||[]).length+' → '+(a.tk||[]).length+'\nVoolikud: '+(vana.ttv||[]).length+' → '+(a.ttv||[]).length+'\nUksed: '+(vana.uks||[]).length+' → '+(a.uks||[]).length
     +'\nSkeemid: '+lehti+' lehte\nFotod: '+(p.fotodKaasas?(p.fotod||[]).length+' failis':'failis ei ole, telefonis olevad jäävad alles')
     +'\n\nSelle maja praegused tabelid ja skeemid asendatakse failis olevatega. Seda ei saa tagasi võtta.';
-  const v=await kysi('Taastan varukoopiast: '+majaNimi, tekst, [{tekst:'Taasta', klass:'ohtlik', vaartus:1},{tekst:'Loobu', klass:'peamine', vaartus:null}]);
+  const v=await kysi('Impordin kõik: '+majaNimi, tekst, [{tekst:'Impordi', klass:'ohtlik', vaartus:1},{tekst:'Loobu', klass:'peamine', vaartus:null}]);
   if(!v) return;
   if(!majad[m]){ majad[m]=p.majaAndmed||{nimi:m,firma:'',aadress:''}; salvestaMajad(); }
   const uus={tk:a.tk||[], ttv:a.ttv||[], uks:a.uks||[]};
@@ -2582,7 +2593,7 @@ async function taastaVarukoopiast(f){
   if(p.yhised){ YHISED[m]=p.yhised; salvestaYhised(); }
   salvestaAndmed();
   taidaMajaValik(m);
-  teade('Taastatud '+m+': '+uus.tk.length+' TK, '+uus.ttv.length+' TTV, '+uus.uks.length+' ust, '+lehti+' skeemilehte'+(fotosid?', '+fotosid+' fotot':''));
+  teade('Imporditud '+m+': '+uus.tk.length+' TK, '+uus.ttv.length+' TTV, '+uus.uks.length+' ust, '+lehti+' skeemilehte'+(fotosid?', '+fotosid+' fotot':''));
 }
 document.getElementById('failTaasta').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; if(f) taastaVarukoopiast(f); });
 function readListiks(read, uks){
@@ -4690,8 +4701,8 @@ async function looAruanneAken(){
 taidaMajaValik('');
 (function(){
   const kloon=(sel,id)=>{ const e=document.querySelector(sel), t=document.getElementById(id); if(e&&t) t.appendChild(e.cloneNode(true)); };
-  kloon('button[onclick*="failImport"] .marki','ikImp'); kloon('button[onclick*="failImport"] .marki','ikImp2'); kloon('button[onclick*="failImport"] .marki','ikImp3');
-  kloon('button[onclick="eksport()"] .marki','ikEks'); kloon('button[onclick="avaPlaan()"] .marki','ikPin');
+  kloon('button[onclick="valiImport()"] .marki','ikImp'); kloon('button[onclick="valiImport()"] .marki','ikImp2'); kloon('button[onclick="valiImport()"] .marki','ikImp3');
+  kloon('button[onclick="valiEksport()"] .marki','ikEks'); kloon('button[onclick="avaPlaan()"] .marki','ikPin');
 })();
 /* varusildid: iga korruse kohta järgmine vaba number (nt TK 1.19 → TK 1.20) */
 function qrVarukoodid(list){
