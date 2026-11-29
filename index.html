@@ -609,6 +609,12 @@
     <div class="alap" id="vormAsukoht"></div>
     <label id="lTulekindlus" style="display:none">Tulekindlus</label>
     <input type="text" id="vTulekindlus" style="display:none">
+    <div id="uksLisa" style="display:none">
+      <label>Korrus (nt -1, 1, 1a, 2)</label>
+      <input type="text" id="vKorrus" inputmode="text" autocapitalize="off">
+      <label>Liik</label>
+      <select id="vLiik"><option value="">–</option><option>Tuletõkkeuks</option><option>Evakuatsiooniuks</option><option>Tuletõkke- ja evakuatsiooniuks</option><option>Tuletõkkekardin</option></select>
+    </div>
     <div class="kustutatudRiba" id="kustutatudRiba"></div>
     <div class="kuupAla"><div class="kg">
     <label>Kvartaalne vaatlus</label>
@@ -992,6 +998,10 @@ function avaVorm(kood){
   document.getElementById('lTulekindlus').style.display=uks?'block':'none';
   document.getElementById('vTulekindlus').style.display=uks?'block':'none';
   if(uks) document.getElementById('vTulekindlus').value=s.tulekindlus||'';
+  document.getElementById('uksLisa').style.display=uks?'block':'none';
+  if(uks){ document.getElementById('vKorrus').value=s.korrus||''; const vl=document.getElementById('vLiik');
+    if(s.liik && ![...vl.options].some(o=>o.value===s.liik||o.textContent===s.liik)){ const o=document.createElement('option'); o.textContent=s.liik; vl.appendChild(o); }
+    vl.value=s.liik||''; }
   vormFotod=(s.fotod||[]).slice(); vormFotodUued=[]; vormFotodEemaldatud=[];
   document.getElementById('fotoRida').innerHTML='';
   const nk=document.getElementById('nupKustuta'), kr=document.getElementById('kustutatudRiba');
@@ -1040,7 +1050,17 @@ async function salvestaVorm(){
     s.vaatlus=document.getElementById('vVaatlus').value;
     s.kontroll=document.getElementById('vKontroll').value;
     s.hooldus=document.getElementById('vHooldus').value;
-    if(aktiivneTyyp==='uks') s.tulekindlus=document.getElementById('vTulekindlus').value;
+    if(aktiivneTyyp==='uks'){
+      const vt=s.tulekindlus||'', vk=s.korrus||'', vl=s.liik||'';
+      s.tulekindlus=document.getElementById('vTulekindlus').value;
+      const uk=document.getElementById('vKorrus').value.trim(), ul=document.getElementById('vLiik').value;
+      if(uk!==vk || ul!==vl || ((uk||ul) && s.tulekindlus!==vt)){
+        s.korrus=uk; s.liik=ul;
+        /* nimekirja selgitus ja QR-sildi rida: korrus · liik · tulekindlus · evakuatsiooni arv */
+        const kt=uk?(uk==='-1'?'-1 k'+(valitudMaja()==='VJ'?' (parkla)':''):uk+(/^\d+$/.test(uk)?'. k':' k')):'';
+        s.info=[kt, ul, (s.tulekindlus&&s.tulekindlus!=='-')?s.tulekindlus:'', s.evak?s.evak+' in':''].filter(Boolean).join(' · ');
+      }
+    }
     let o=vormOlek, mk=document.getElementById('vMarkus').value.trim();
     /* avati ainult vaatamiseks (uus olek valimata, märkus tühi, vaatluse kuupäev muutmata) → vana olek ja märkus jäävad */
     if(vormAlg && vormAlg.aegunud && !o && !mk && s.vaatlus===vormAlg.vaatlus){ o=vormAlg.olek; mk=vormAlg.markus; }
