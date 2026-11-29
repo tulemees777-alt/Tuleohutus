@@ -546,7 +546,7 @@
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus">Evakor OÜ · versioon 30.11.2026-CJ</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 30.11.2026-CK</div>
   </div>
 </div>
 
@@ -899,7 +899,12 @@ function loeAndmed(){
   try{ const s=localStorage.getItem('rovalis_seadmed_v1'); if(s) return JSON.parse(s); }catch(e){}
   return JSON.parse(JSON.stringify(NAIDISANDMED));
 }
-function salvestaAndmed(){ try{ localStorage.setItem('rovalis_seadmed_v1', JSON.stringify(andmed)); }catch(e){} }
+/* salvestamise ebaõnnestumine (nt telefoni mälu täis) ei tohi jääda märkamata – muidu kaovad muudatused äpi järgmisel avamisel */
+let salvestusViga=null;
+function salvestaAndmed(){
+  try{ localStorage.setItem('rovalis_seadmed_v1', JSON.stringify(andmed)); salvestusViga=null; return true; }
+  catch(e){ salvestusViga=String(e&&e.name||e); try{ teade('⚠ ANDMED EI SALVESTUNUD (mälu täis?). Ära sulge äppi – tee kohe Eksport → Kõik!'); }catch(_){} return false; }
+}
 let andmed = loeAndmed();
 let aktiivneKood = null;
 let aktiivneTyyp = 'tk';
@@ -2512,6 +2517,49 @@ async function fotoKirje(id){
   try{ const db=await fotoBaas();
     return await new Promise((ok,viga)=>{ const q=db.transaction('fotod').objectStore('fotod').get(id); q.onsuccess=()=>ok(q.result||null); q.onerror=()=>viga(q.error); });
   }catch(e){ return null; }
+}
+/* ======================================================================
+   DIAGNOSTIKA (vajuta esilehe all versiooni real) – ainult loeb, midagi ei muuda
+   ====================================================================== */
+async function diagnostikaTekst(){
+  const R=[]; const kb=n=>Math.round(n/1024)+' kB';
+  R.push('Evakor diagnostika '+new Date().toLocaleString('et-EE'));
+  R.push('Aadress: '+location.origin+location.pathname+' | versioon: '+((document.querySelector('.jalus')||{}).textContent||'').replace(/.*versioon /,''));
+  R.push('Brauser: '+navigator.userAgent.replace(/Mozilla\/5\.0 /,'').slice(0,110));
+  try{ R.push('Äpina paigaldatud: '+(matchMedia('(display-mode: standalone)').matches?'jah':'ei (brauseri vahekaart)')); }catch(e){}
+  /* localStorage */
+  let kokku=0; const read=[];
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i), n=(localStorage.getItem(k)||'').length; kokku+=n; if(n>2000) read.push(k+' '+kb(n)); } }catch(e){ R.push('localStorage lugemine: VIGA '+e); }
+  R.push('Väike mälu (localStorage): '+kb(kokku)+' ['+read.join(', ')+']');
+  let test='ok'; try{ localStorage.setItem('rovalis_test','x'.repeat(200000)); localStorage.removeItem('rovalis_test'); }catch(e){ test='EI SAA KIRJUTADA: '+(e.name||e); }
+  R.push('Kirjutamise proov (200 kB): '+test+(salvestusViga?' | viimane salvestusviga: '+salvestusViga:''));
+  let salv=null; try{ salv=JSON.parse(localStorage.getItem('rovalis_seadmed_v1')||'null'); }catch(e){ R.push('Salvestatud andmed on RIKUTUD: '+e); }
+  R.push('Salvestatud andmed: '+(salv?'olemas':'PUUDUVAD (kasutusel vaikimisi andmed)')+' | versioonid: '+(localStorage.getItem('rovalis_andmeversioon')||'-'));
+  try{ if(navigator.storage&&navigator.storage.estimate){ const e=await navigator.storage.estimate(); R.push('Kogu mälu: kasutusel '+kb(e.usage||0)+' / lubatud '+Math.round((e.quota||0)/1048576)+' MB | püsiv: '+(navigator.storage.persisted?await navigator.storage.persisted():'?')); } }catch(e){}
+  /* andmed majade kaupa */
+  const viide=new Set();
+  Object.keys(andmed||{}).forEach(m=>{ ['tk','ttv','uks'].forEach(t=>{ const L=(andmed[m]&&andmed[m][t])||[]; if(!L.length) return;
+    const kp={}; let f=0; L.forEach(s=>{ kp[s.vaatlus||'-']=(kp[s.vaatlus||'-']||0)+1; (s.fotod||[]).forEach(id=>{ viide.add(id); f++; }); });
+    const top=Object.entries(kp).sort((a,b)=>b[0]>a[0]?1:-1).slice(0,4).map(([d,n])=>d+': '+n).join(', ');
+    const samaMaluga=salv&&salv[m]&&JSON.stringify(salv[m][t])===JSON.stringify(andmed[m][t]);
+    R.push(m+' '+t+': '+L.length+' rida, fotoviiteid '+f+', vaatlused ['+top+']'+(samaMaluga?'':' | ERINEB SALVESTATUST')); }); });
+  /* fotode andmebaas */
+  try{ const db=await fotoBaas();
+    const koik=await new Promise((ok,viga)=>{ const q=db.transaction('fotod').objectStore('fotod').getAll(); q.onsuccess=()=>ok(q.result||[]); q.onerror=()=>viga(q.error); });
+    const pm={}, pv={}; let maht=0, orvud=0; const orvuNaide=[];
+    koik.forEach(r=>{ maht+=(r.pilt||'').length; const m=r.maja||'?', d=String(r.aeg||'').slice(0,10)||'?'; pm[m]=(pm[m]||0)+1;
+      const on=viide.has(r.id); if(!on){ orvud++; pv[m+' '+d]=(pv[m+' '+d]||0)+1; if(orvuNaide.length<6) orvuNaide.push(r.kood+' '+d); } });
+    R.push('Fotode andmebaas: '+koik.length+' fotot, '+kb(maht*0.75)+' | majade kaupa: '+JSON.stringify(pm));
+    R.push('Fotod, millel EI OLE viidet nimekirjas: '+orvud+(orvud?' | '+Object.entries(pv).sort().map(([k,n])=>k+': '+n).join(', ')+' | nt '+orvuNaide.join(', '):''));
+  }catch(e){ R.push('Fotode andmebaas: VIGA '+e); }
+  try{ await skeemidValmis; R.push('Salvestatud skeemid: '+(Object.keys(SKEEMI_KIRJED).join(', ')||'-')); }catch(e){}
+  return R.join('\n');
+}
+async function diagnostika(){
+  let t=''; try{ t=await diagnostikaTekst(); }catch(e){ t='Diagnostika viga: '+e; }
+  const v=await kysi('Diagnostika', t, [{tekst:'Kopeeri tekst', klass:'peamine', vaartus:'k'},{tekst:'Sulge', klass:'tavaline', vaartus:null}]);
+  if(v==='k'){ try{ await navigator.clipboard.writeText(t); teade('Kopeeritud – kleebi see Claude\'ile'); }
+    catch(e){ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); teade('Kopeeritud'); }catch(_){ teade('Kopeerimine ei õnnestunud – tee ekraanipilt'); } a.remove(); } }
 }
 /* esilehe Import / Eksport: alammenüü – ainult tabel (Excel) või kõik (tabelid + skeemid + fotod) */
 async function valiEksport(){
