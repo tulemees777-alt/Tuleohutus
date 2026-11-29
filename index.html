@@ -364,6 +364,9 @@
   #plaanKiht .silt.oma.punane{background:#fde8e8; color:#9b1c1c;}
   /* kontrollitud, aga puudusega: sinine joon ümber (variant B) */
   #plaanKiht .silt.kp{outline:.2em solid #1f6fd6; outline-offset:.2em;}
+  .ekspFoto{display:block; margin-top:12px; padding:10px; border:1px solid #c9d3dd; border-radius:8px; text-align:left; font-size:.95rem;}
+  .ekspFoto input{width:20px; height:20px; vertical-align:middle; margin-right:6px;}
+  .ekspFoto span{display:block; margin-top:6px; font-size:.85rem; color:#444;}
   .tulukas.kp{box-shadow:0 0 0 2px #fff, 0 0 0 4.5px #1f6fd6;}
   #plaanKiht .silt.oma.kollane{background:#fff6d6; color:#6d4c00;}
   #plaanKiht .silt.oma.roheline{background:#e3f6e9; color:#0f5f28;}
@@ -537,10 +540,15 @@
       </svg>Eksport</button>
       <input type="file" id="failImport" accept=".csv,.xlsx,.xls,.xlsm">
     </div>
+    <div class="rida" style="margin-top:12px">
+      <button class="nupp" onclick="ekspordiKoik()" title="Tabelid, skeemid ja soovi korral fotod ühes failis">Ekspordi kõik</button>
+      <button class="nupp" onclick="document.getElementById('failTaasta').click()" title="Loe sisse „Ekspordi kõik“ fail">Taasta varukoopiast</button>
+      <input type="file" id="failTaasta" accept=".json,application/json" style="display:none">
+    </div>
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus">Evakor OÜ · versioon 25.11.2026-CG</div>
+    <div class="jalus">Evakor OÜ · versioon 30.11.2026-CH</div>
   </div>
 </div>
 
@@ -2445,19 +2453,118 @@ function eksportVana(){
 }
 
 /* ---- IMPORT ---- */
-function impordiLehed(m, lehed){
+/* tabeli import: küsib enne kinnitust; fotod ja lisaandmed (korrus, liik, evakuatsioon, info) jäävad sama tähisega ridadel alles */
+const LISAVALJAD=['korrus','liik','evak','info'];
+function sailitaLisad(vana, uus){
+  const m=new Map((vana||[]).map(s=>[s.kood,s]));
+  (uus||[]).forEach(s=>{ const v=m.get(s.kood); if(!v) return;
+    LISAVALJAD.forEach(f=>{ if(v[f]!==undefined && (s[f]===undefined || s[f]==='')) s[f]=v[f]; });
+    if(v.tulekindlus && !s.tulekindlus && s.tulekindlus!==undefined) s.tulekindlus=v.tulekindlus; });
+}
+async function impordiLehed(m, lehed){
+  const NIMI={tk:'Tulekustutid',ttv:'Voolikud',uks:'Uksed'};
+  ['tk','ttv','uks'].forEach(t=>{ if(lehed[t] && !lehed[t].length) delete lehed[t]; });   /* tühi leht ei kustuta olemasolevat nimekirja */
+  const liigid=['tk','ttv','uks'].filter(t=>lehed[t]);
+  if(!liigid.length){ teade('Failist ei leitud tuttavaid lehti (Tulekustutid/Voolikud/Uksed)'); return; }
+  const read=liigid.map(t=>{ const vana=(andmed[m]&&andmed[m][t])||[], vk=new Set(vana.map(x=>x.kood)), uk=new Set(lehed[t].map(x=>x.kood));
+    const uusi=[...uk].filter(k=>!vk.has(k)).length, kaob=[...vk].filter(k=>!uk.has(k)).length;
+    return NIMI[t]+': '+vana.length+' → '+lehed[t].length+(uusi?' (uusi '+uusi+')':'')+(kaob?' (kaob '+kaob+')':''); });
+  const majaNimi=(majad[m]&&majad[m].nimi)||m;
+  const v=await kysi('Impordin tabeli: '+majaNimi, read.join('\n')+'\n\nFailis olevad nimekirjad asendavad praegused. Fotod ja uste lisaandmed jäävad sama tähisega ridadel alles.',
+    [{tekst:'Impordi', klass:'peamine', vaartus:1},{tekst:'Loobu', klass:'tavaline', vaartus:null}]);
+  if(!v) return;
   let kokku=[];
-  ['tk','ttv','uks'].forEach(t=>{ if(lehed[t]) sailitaFotod(andmed[m]&&andmed[m][t], lehed[t]); });
+  liigid.forEach(t=>{ sailitaFotod(andmed[m]&&andmed[m][t], lehed[t]); sailitaLisad(andmed[m]&&andmed[m][t], lehed[t]); });
   /* Excelis märge „Kustutatud pp.kk.aaaa“ → seade on kustutatud */
-  ['tk','ttv','uks'].forEach(t=>(lehed[t]||[]).forEach(x=>{ const k=String(x.markus||'').trim().match(/^kustutatud\s+(\d{1,2})\.(\d{1,2})\.(\d{4})\s*;?\s*([\s\S]*)$/i);
+  liigid.forEach(t=>lehed[t].forEach(x=>{ const k=String(x.markus||'').trim().match(/^kustutatud\s+(\d{1,2})\.(\d{1,2})\.(\d{4})\s*;?\s*([\s\S]*)$/i);
     if(k){ x.kustutatud=k[3]+'-'+k[2].padStart(2,'0')+'-'+k[1].padStart(2,'0'); x.markus=k[4]||''; } }));
+  if(!andmed[m]) andmed[m]={tk:[],ttv:[],uks:[]};
   if(lehed.tk){ andmed[m].tk=lehed.tk; kokku.push(lehed.tk.length+' TK'); }
   if(lehed.ttv){ andmed[m].ttv=lehed.ttv; kokku.push(lehed.ttv.length+' TTV'); }
   if(lehed.uks){ andmed[m].uks=lehed.uks; kokku.push(lehed.uks.length+' ust'); }
-  if(!kokku.length){ teade('Failist ei leitud tuttavaid lehti (Tulekustutid/Voolikud/Uksed)'); return; }
   salvestaAndmed();
   teade('Imporditud '+m+': '+kokku.join(', '));
 }
+
+/* ======================================================================
+   EKSPORDI KÕIK / TAASTA VARUKOOPIAST – tabelid + skeemid (+ fotod) ühes failis
+   ====================================================================== */
+function majaFotoIdd(m){ const ids=[]; ['tk','ttv','uks'].forEach(t=>((andmed[m]&&andmed[m][t])||[]).forEach(s=>(s.fotod||[]).forEach(id=>ids.push(id)))); return ids; }
+async function fotoKirje(id){
+  try{ const db=await fotoBaas();
+    return await new Promise((ok,viga)=>{ const q=db.transaction('fotod').objectStore('fotod').get(id); q.onsuccess=()=>ok(q.result||null); q.onerror=()=>viga(q.error); });
+  }catch(e){ return null; }
+}
+async function ekspordiKoik(){
+  const m=valitudMaja();
+  if(!m){ teade('Vali kõigepealt maja'); return; }
+  if(m==='VJ' && typeof vjSkeemidLae==='function'){ try{ await vjSkeemidLae(); }catch(e){} }
+  const a=andmed[m]||{tk:[],ttv:[],uks:[]};
+  const skeemid=[];
+  ['tk','ttv','uks'].forEach(t=>{ const k=m+':'+t;
+    if(!plaanid[k]||!plaanid[k].lehed.length) return;
+    const S=SKEEMI_SILDID[k]||{laius:0,korgus:0,korrused:[],sildid:{}};
+    skeemid.push({pk:k, nimi:plaanid[k].nimi, S, lehed:plaanid[k].lehed, orig:plaanid[k].orig||plaanid[k].lehed}); });
+  const ids=majaFotoIdd(m), fotod=[];
+  let maht=0;
+  for(const id of ids){ const r=await fotoKirje(id); if(r&&r.pilt){ fotod.push(r); maht+=r.pilt.length*0.75; } }
+  const majaNimi=(majad[m]&&majad[m].nimi)||m;
+  const lehti=skeemid.reduce((n,x)=>n+x.lehed.length,0);
+  const sisu='Faili lähevad tabelid ('+(a.tk||[]).length+' TK, '+(a.ttv||[]).length+' TTV, '+(a.uks||[]).length+' ust) ja skeemid ('+lehti+' lehte).';
+  const p=kysi('Ekspordi kõik: '+majaNimi, sisu, [{tekst:'Ekspordi', klass:'peamine', vaartus:1},{tekst:'Loobu', klass:'tavaline', vaartus:null}]);
+  let linnuke=null;
+  if(fotod.length){
+    const t=document.getElementById('kysiTekst'), kast=document.createElement('label');
+    kast.className='ekspFoto';
+    kast.innerHTML='<input type="checkbox" checked> <b>Lisa fotod ('+fotod.length+' fotot, umbes '+Math.max(1,Math.round(maht/1048576))+' MB)</b>'
+      +'<span><b>Linnukesega:</b> täielik varukoopia. Kasuta, kui tahad andmed alles hoida või teise telefoni viia.</span>'
+      +'<span><b>Ilma linnukeseta:</b> väike fail. Kasuta, kui saadad faili äpi uuendamiseks.</span>';
+    t.appendChild(kast); linnuke=kast.querySelector('input');
+  }
+  if(!(await p)) return;
+  const koosFotodega=!!(linnuke&&linnuke.checked);
+  const pakk={tyyp:'evakor-koik', versioon:1, aeg:new Date().toISOString(), maja:m, majaAndmed:majad[m]||{}, andmed:a, skeemid, yhised:YHISED[m]||{}, fotodKaasas:koosFotodega, fotod:koosFotodega?fotod:[]};
+  const blob=new Blob([JSON.stringify(pakk)],{type:'application/json'});
+  const u=URL.createObjectURL(blob), l=document.createElement('a');
+  const nimi=m+(koosFotodega?' varukoopia fotodega ':' uuenduseks ')+tanane()+'.evakor.json';
+  l.href=u; l.download=nimi; document.body.appendChild(l); l.click(); l.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),3000);
+  teade('Salvestatud: '+nimi+' – vaata Allalaadimised');
+}
+async function taastaVarukoopiast(f){
+  let p=null;
+  try{ p=JSON.parse(await f.text()); }catch(e){ teade('Faili lugemine ebaõnnestus – see ei ole äpi varukoopia'); return; }
+  if(p&&p.tyyp==='rovalis-skeem'){ teade('See on ainult skeemide fail – kasuta skeemi vaates „Impordi skeem“'); return; }
+  if(!p||p.tyyp!=='evakor-koik'||!p.maja||!p.andmed){ teade('See fail ei ole „Ekspordi kõik“ varukoopia'); return; }
+  const m=p.maja, a=p.andmed, majaNimi=(p.majaAndmed&&p.majaAndmed.nimi)||(majad[m]&&majad[m].nimi)||m;
+  const vana=andmed[m]||{tk:[],ttv:[],uks:[]};
+  const lehti=(p.skeemid||[]).reduce((n,x)=>n+(x.lehed||[]).length,0);
+  const kp=p.aeg?kuupEst(String(p.aeg).slice(0,10)):'';
+  const tekst='Varukoopia'+(kp?' kuupäevaga '+kp:'')+'.\n'
+    +'Tulekustutid: '+(vana.tk||[]).length+' → '+(a.tk||[]).length+'\nVoolikud: '+(vana.ttv||[]).length+' → '+(a.ttv||[]).length+'\nUksed: '+(vana.uks||[]).length+' → '+(a.uks||[]).length
+    +'\nSkeemid: '+lehti+' lehte\nFotod: '+(p.fotodKaasas?(p.fotod||[]).length+' failis':'failis ei ole, telefonis olevad jäävad alles')
+    +'\n\nSelle maja praegused tabelid ja skeemid asendatakse failis olevatega. Seda ei saa tagasi võtta.';
+  const v=await kysi('Taastan varukoopiast: '+majaNimi, tekst, [{tekst:'Taasta', klass:'ohtlik', vaartus:1},{tekst:'Loobu', klass:'peamine', vaartus:null}]);
+  if(!v) return;
+  if(!majad[m]){ majad[m]=p.majaAndmed||{nimi:m,firma:'',aadress:''}; salvestaMajad(); }
+  const uus={tk:a.tk||[], ttv:a.ttv||[], uks:a.uks||[]};
+  if(!p.fotodKaasas) ['tk','ttv','uks'].forEach(t=>{ uus[t].forEach(s=>{ delete s.fotod; }); sailitaFotod(vana[t], uus[t]); });
+  andmed[m]=uus;
+  let fotosid=0;
+  if(p.fotodKaasas) for(const r of (p.fotod||[])){ if(r&&r.id&&r.pilt){ try{ await fotoSalvesta(r); fotosid++; }catch(e){} } }
+  for(const x of (p.skeemid||[])){
+    SKEEMI_SILDID[x.pk]=x.S;
+    plaanid[x.pk]={nimi:x.nimi, lehed:x.lehed, orig:x.orig||x.lehed.slice()};
+    SKEEMI_KIRJED[x.pk]={pk:x.pk, S:x.S, nimi:x.nimi, lehed:x.lehed, orig:x.orig};
+    eemaldaLsPlaan(x.pk);
+    try{ await skeemPane(SKEEMI_KIRJED[x.pk]); }catch(e){ teade('Skeemi salvestamine ebaõnnestus: '+e.message); }
+  }
+  if(p.yhised){ YHISED[m]=p.yhised; salvestaYhised(); }
+  salvestaAndmed();
+  taidaMajaValik(m);
+  teade('Taastatud '+m+': '+uus.tk.length+' TK, '+uus.ttv.length+' TTV, '+uus.uks.length+' ust, '+lehti+' skeemilehte'+(fotosid?', '+fotosid+' fotot':''));
+}
+document.getElementById('failTaasta').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; if(f) taastaVarukoopiast(f); });
 function readListiks(read, uks){
   const out=[];
   /* leia päiserida ('Nimetus') ja alusta sealt järgmisest -- nii sobivad ka failid, kus maja nimi on esimesel real */
@@ -2470,7 +2577,7 @@ function readListiks(read, uks){
     if(!r||!r[0]) return;
     const kood=String(r[0]).trim();
     if(!kood||kood.toLowerCase()==='nimetus') return;
-    if(!/^(tk|ttv|ttu|teu|e)[\s.\-]?\d/i.test(kood)) return; /* jäta vahele jalus, maja nimi jm */
+    if(!/^(tk|ttv|ttu|teu|e)[\s.\-]?\d/i.test(kood) && !/^[0-9]{2,4}[0-9a-z]*-[a-z]{2,3}-?\d+\*?$/i.test(kood) && !/^pv-\d/i.test(kood)) return; /* jäta vahele jalus, maja nimi jm */
     if(uks) out.push({kood:kood, tulekindlus:String(r[1]==null?'':r[1]).trim(), hooldus:kuupIso(r[2]), kontroll:'', vaatlus:kuupIso(r[3]), markus:String(r[4]==null?'':r[4]).trim()});
     else out.push({kood:kood, hooldus:kuupIso(r[1]), kontroll:kuupIso(r[2]), vaatlus:kuupIso(r[3]), markus:String(r[4]==null?'':r[4]).trim()});
   });
