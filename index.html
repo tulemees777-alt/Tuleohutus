@@ -295,6 +295,8 @@
   .tanaNupp:active{background:var(--sinine); color:#fff;}
   .qrNupp{display:flex; flex-direction:column; align-items:center; gap:2px; flex-shrink:0; background:#fff; color:#111; border:none; border-radius:8px; padding:5px 9px; font-weight:800; font-size:.72rem; cursor:pointer; white-space:nowrap;}
   .qrNupp:active{background:#dde6f2;}
+  #kustutidVaade header .qrNupp{min-width:4.85rem;}
+  @media (max-width:440px){ #kustutidVaade header .qrNupp{min-width:3.75rem; padding:4px 4px; font-size:.64rem;} #kustutidVaade header .qrNupp svg{width:20px; height:20px;} #kustutidVaade header{gap:6px;} #kustutidPealkiri{font-size:.85rem;} }
   /* ---- skeemi import, majad, paigutamine ---- */
   .majaTegevus{text-align:right; margin:-4px auto 10px;}
   .majaTegevus button{border:none; background:none; color:var(--sinine); font-weight:700; font-size:.9rem; cursor:pointer; padding:4px 2px;}
@@ -432,6 +434,7 @@
     .alamVaade header button.tagasi{font-size:1.1rem; padding:10px 18px;}
     .qrNupp{font-size:.85rem; padding:7px 14px;}
     .qrNupp svg{width:30px; height:30px;}
+    #kustutidVaade header .qrNupp{min-width:7rem;}
     .nimekiri{display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:12px; align-content:start; padding:16px 18px;}
     .nimekiri > p{grid-column:1/-1;}
     .rida-seade{margin-bottom:0; font-size:1.05rem;}
@@ -547,7 +550,7 @@
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 01.12.2026-B</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 01.12.2026-C</div>
   </div>
 </div>
 
@@ -591,6 +594,7 @@
   <header>
     <button class="tagasi" onclick="sulgeKustutid()" title="Tagasi" aria-label="Tagasi">‹</button>
     <h2 id="kustutidPealkiri">Tulekustutid</h2>
+    <button class="qrNupp" onclick="nimekiriSkeemile()" title="Paiknemisskeem"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" fill="#fff" stroke="#1f6fd1" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 3v16M15 5v16" stroke="#1f6fd1" stroke-width="1.6"/><circle cx="12" cy="10" r="2.6" fill="#c62828"/></svg>Skeem</button>
     <button class="qrNupp" onclick="looAruanne()" title="Aruanne (PDF)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="#fff" stroke="#c62828" stroke-width="1.8"/><path d="M15 2v5h5" fill="none" stroke="#c62828" stroke-width="1.8"/><rect x="3" y="11" width="15" height="8" rx="1.5" fill="#c62828"/><text x="10.5" y="17.4" font-size="6.2" font-family="Arial" font-weight="700" fill="#fff" text-anchor="middle">PDF</text></svg>Aruanne</button>
     <button class="qrNupp" onclick="genereeriQR()" title="Prindi QR-sildid"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M2 2h8v8H2zM4 4v4h4V4zM14 2h8v8h-8zM16 4v4h4V4zM2 14h8v8H2zM4 16v4h4v-4zM5 5h2v2H5zM17 5h2v2h-2zM5 17h2v2H5z"/><path fill="currentColor" d="M12 2h1.5v3H12zM12 7h1.5v4H12zM14 12h3v1.5h-3zM19 12h3v3h-1.5v-1.5H19zM12 14h1.5v3H12zM14.5 15h2v2h-2zM18 16.5h1.5V22H18zM20.5 17h1.5v5h-1.5zM12 19h4v1.5h-4zM12 21h1.5v1H12zM2 12h3v1.5H2zM7 12h3v1.5H7z"/></svg><span>QR-koodid</span></button>
     
@@ -600,7 +604,7 @@
 
 <div id="vormVaade">
   <header>
-    <button class="tagasi" onclick="sulgeVorm()" title="Tagasi" aria-label="Tagasi">‹</button>
+    <button class="tagasi" onclick="sulgeVorm();tagasiSkeemile()" title="Tagasi" aria-label="Tagasi">‹</button>
     <h2 id="vormKood">TK</h2>
     
   </header>
@@ -643,7 +647,7 @@
     <button type="button" class="kustutaSeadeNupp" id="nupKustuta" onclick="vormKustutaVoiTaasta()">🗑 Kustuta</button>
     <button type="button" class="kustutaSeadeNupp" id="nupKustutaLoplikult" style="display:none" onclick="vormKustutaLoplikult()">🗑 Kustuta lõplikult</button>
     <div class="vormNupud">
-      <button class="loobu" onclick="sulgeVorm()">Loobu</button>
+      <button class="loobu" onclick="sulgeVorm();tagasiSkeemile()">Loobu</button>
       <button class="salvesta" onclick="salvestaVorm()">Salvesta</button>
     </div>
   </div>
@@ -953,7 +957,7 @@ async function vormKustutaVoiTaasta(){
   const ok=s.kustutatud ? await taastaSeade(m,s.kood) : await kustutaSeade(m,s.kood);
   if(!ok) return;
   sulgeVorm();
-  avaKustutid(aktiivneTyyp);
+  if(!tagasiSkeemile()) avaKustutid(aktiivneTyyp);
   if(document.getElementById('plaanVaade').style.display==='flex') joonistaSildid();
 }
 /* kustutatud (läbikriipsutatud) seadme lõplik eemaldamine nimekirjast */
@@ -966,11 +970,12 @@ async function vormKustutaLoplikult(){
   const sk=m+':'+aktiivneTyyp, S=SKEEMI_SILDID[sk];
   if(S && S.sildid[s.kood]){ delete S.sildid[s.kood]; await salvestaSkeem(sk); }
   salvestaAndmed(); teade(s.kood+' kustutatud lõplikult');
-  sulgeVorm(); avaKustutid(aktiivneTyyp);
+  sulgeVorm(); if(!tagasiSkeemile()) avaKustutid(aktiivneTyyp);
   if(document.getElementById('plaanVaade').style.display==='flex') joonistaSildid();
 }
 function sulgeKustutid(){ document.getElementById('kustutidVaade').style.display='none'; }
 function avaVorm(kood){
+  vormSkeemilt=null;   /* avaSkeemiltKaart paneb uuesti */
   const m=valitudMaja();
   const s=((andmed[m]&&andmed[m][aktiivneTyyp])||[]).find(x=>x.kood===kood);
   if(!s) return;
@@ -1089,7 +1094,7 @@ async function salvestaVorm(){
     salvestaAndmed();
   }
   sulgeVorm();
-  avaKustutid();
+  if(!tagasiSkeemile()) avaKustutid();
   teade('Salvestatud');
 }
 
@@ -1909,10 +1914,35 @@ function margiValitud(kood){
 function avaSkeemiltKaart(kood){
   const m=valitudMaja(), l=leiaSeade(m,kood);
   if(!l) return;
+  /* jäta skeemi seis meelde: pärast Salvesta / Loobu tagasi samale korrusele ja samasse kohta */
+  const img=document.getElementById('plaanImg'), c=document.getElementById('plaanPilt');
+  const seis={leht:aktiivneLeht, laius:img.style.width, sl:c.scrollLeft, st:c.scrollTop, tyyp:skeemiTyyp, filter:kaardiFilter, kood};
   sulgePlaan();
   aktiivneTyyp=l.ty;
   avaKustutid(l.ty);
   avaVorm(kood);
+  vormSkeemilt=seis;
+}
+let vormSkeemilt=null;
+/* kaart avati skeemilt → tagasi skeemile (sama korrus, suum ja koht, seade esile tõstetud); muidu false */
+function tagasiSkeemile(){
+  const v=vormSkeemilt; vormSkeemilt=null;
+  if(!v) return false;
+  sulgeKustutid();
+  skeemiTyyp=v.tyyp; kaardiFilter=v.filter;
+  avaPlaan();
+  const m=pk(), img=document.getElementById('plaanImg'), c=document.getElementById('plaanPilt');
+  if(!plaanid[m] || !plaanid[m].lehed[v.leht]) return true;
+  naitaLehte(m,v.leht);
+  const taasta=()=>{ img.style.width=v.laius||'100%'; requestAnimationFrame(()=>{ paigutaKiht(); c.scrollLeft=v.sl; c.scrollTop=v.st; skeemiValitud=v.kood; joonistaSildid(); try{ naitaSiltInfo(v.kood); }catch(e){} }); };
+  if(img.decode) img.decode().then(taasta,taasta); else setTimeout(taasta,100);
+  return true;
+}
+/* nimekirja ülariba nupp „Skeem“: avab paiknemisskeemi nimekirja peale (Tagasi viib nimekirja) */
+function nimekiriSkeemile(){
+  skeemiTyyp=aktiivneTyyp; kaardiFilter=aktiivneTyyp; filtriVarv=null; skeemiValitud=null;
+  avaPlaan();
+  document.getElementById('plaanVaade').style.zIndex=16;
 }
 function seadistaSkeemiKiht(){
   if(skeemiKihtOlemas) return;
