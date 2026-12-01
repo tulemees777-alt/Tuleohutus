@@ -291,6 +291,10 @@
   .vorm textarea{min-height:110px; resize:vertical;}
   .kuupRida{display:flex; gap:8px; align-items:stretch;}
   .kuupRida input[type=date]{flex:1; min-width:0;}
+  .tanaNupp.tyhjNupp{padding:0 12px; min-width:44px; border-color:#c62828; color:#c62828; font-weight:800;}
+  .tyhjendaNupp{width:100%; padding:12px; margin:0 0 8px; border-radius:10px; border:2px solid #90a4ae; background:#fff; color:#263238; font-weight:700; font-size:1rem; cursor:pointer;}
+  .tyhjValik{display:block; text-align:left; padding:7px 2px; font-size:1.02rem; font-weight:600; cursor:pointer;}
+  .tyhjValik input{width:22px; height:22px; vertical-align:middle; margin-right:8px;}
   .tanaNupp{flex-shrink:0; padding:0 16px; margin-bottom:4px; border:2px solid var(--sinine); background:#fff; color:var(--sinine); border-radius:12px; font-weight:700; font-size:1rem; cursor:pointer;}
   .tanaNupp:active{background:var(--sinine); color:#fff;}
   .qrNupp{display:flex; flex-direction:column; align-items:center; gap:2px; flex-shrink:0; background:#fff; color:#111; border:none; border-radius:8px; padding:5px 9px; font-weight:800; font-size:.72rem; cursor:pointer; white-space:nowrap;}
@@ -550,7 +554,7 @@
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 01.12.2026-C</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 01.12.2026-D</div>
   </div>
 </div>
 
@@ -621,16 +625,16 @@
     <div class="kustutatudRiba" id="kustutatudRiba"></div>
     <div class="kuupAla"><div class="kg">
     <label>Kvartaalne vaatlus</label>
-    <div class="kuupRida"><input type="date" id="vVaatlus"><button type="button" class="tanaNupp" id="tanaVaatlus" onclick="panaTana('vVaatlus')">Täna</button></div>
+    <div class="kuupRida"><input type="date" id="vVaatlus"><button type="button" class="tanaNupp" id="tanaVaatlus" onclick="panaTana('vVaatlus')">Täna</button><button type="button" class="tanaNupp tyhjNupp" onclick="tyhjendaVali('vVaatlus')" title="Tühjenda" aria-label="Tühjenda kuupäev">✕</button></div>
     <div class="autoMarge" id="vVaatlusMarge">✓ täidetud skaneerimisel – vajuta „Salvesta“</div>
     <div class="valjaInfo" id="iVaatlus"></div>
     </div><div class="kg kgKontroll">
     <label id="lKontroll">2 a kontroll</label>
-    <div class="kuupRida" id="rKontroll"><input type="date" id="vKontroll"></div>
+    <div class="kuupRida" id="rKontroll"><input type="date" id="vKontroll"><button type="button" class="tanaNupp tyhjNupp" onclick="tyhjendaVali('vKontroll')" title="Tühjenda" aria-label="Tühjenda kuupäev">✕</button></div>
     <div class="valjaInfo" id="iKontroll"></div>
     </div><div class="kg">
     <label id="lHooldus">10 a hooldus (survekatse)</label>
-    <div class="kuupRida"><input type="date" id="vHooldus"></div>
+    <div class="kuupRida"><input type="date" id="vHooldus"><button type="button" class="tanaNupp tyhjNupp" onclick="tyhjendaVali('vHooldus')" title="Tühjenda" aria-label="Tühjenda kuupäev">✕</button></div>
     <div class="valjaInfo" id="iHooldus"></div>
     </div></div>
     <label id="lOlek">Olek</label>
@@ -644,6 +648,7 @@
     <textarea id="vMarkus" placeholder="Kirjelda puudust"></textarea>
     <div class="fotoRida" id="fotoRida"></div>
     <button class="skeemiNupp" id="nupSkeem" onclick="naitaSkeemil()">Näita skeemil</button>
+    <button type="button" class="tyhjendaNupp" onclick="tyhjendaKuupaevad()">↺ Tühjenda kuupäevad…</button>
     <button type="button" class="kustutaSeadeNupp" id="nupKustuta" onclick="vormKustutaVoiTaasta()">🗑 Kustuta</button>
     <button type="button" class="kustutaSeadeNupp" id="nupKustutaLoplikult" style="display:none" onclick="vormKustutaLoplikult()">🗑 Kustuta lõplikult</button>
     <div class="vormNupud">
@@ -975,7 +980,7 @@ async function vormKustutaLoplikult(){
 }
 function sulgeKustutid(){ document.getElementById('kustutidVaade').style.display='none'; }
 function avaVorm(kood){
-  vormSkeemilt=null;   /* avaSkeemiltKaart paneb uuesti */
+  vormSkeemilt=null; vormTyhjendatud=false;   /* avaSkeemiltKaart paneb uuesti */
   const m=valitudMaja();
   const s=((andmed[m]&&andmed[m][aktiivneTyyp])||[]).find(x=>x.kood===kood);
   if(!s) return;
@@ -1077,7 +1082,7 @@ async function salvestaVorm(){
     }
     let o=vormOlek, mk=document.getElementById('vMarkus').value.trim();
     /* avati ainult vaatamiseks (uus olek valimata, märkus tühi, vaatluse kuupäev muutmata) → vana olek ja märkus jäävad */
-    if(vormAlg && vormAlg.aegunud && !o && !mk && s.vaatlus===vormAlg.vaatlus){ o=vormAlg.olek; mk=vormAlg.markus; }
+    if(!vormTyhjendatud && vormAlg && vormAlg.aegunud && !o && !mk && s.vaatlus===vormAlg.vaatlus){ o=vormAlg.olek; mk=vormAlg.markus; }
     if(o!=='puudus') mk=''; /* märkus salvestatakse ainult puuduse korral */
     s.olek=o||''; s.markus=mk;
     /* fotod: puuduse korral jäävad; kui puudus parandati, küsi kas kustutada */
@@ -2915,6 +2920,32 @@ async function skanneeri(){
 /* kohalik tänane kuupäev kujul AAAA-KK-PP */
 function tanaIso(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function panaTana(id){ document.getElementById(id).value=tanaIso(); uuendaVormiVarvid(); }
+/* ✕ kuupäeva kõrval: tühjendab selle välja (päriselt alles „Salvesta“ järel) */
+function tyhjendaVali(id){ const e=document.getElementById(id); e.value=''; e.classList.remove('automaatne'); vormTyhjendatud=true; uuendaVormiVarvid(); }
+let vormTyhjendatud=false;
+/* „Tühjenda kuupäevad…“: vali linnukestega, mida tühjendada */
+async function tyhjendaKuupaevad(){
+  const g=id=>document.getElementById(id);
+  const kp=id=>g(id).value?' ('+kpEst(g(id).value)+')':' (tühi)';
+  const read=[['vVaatlus',g('tanaVaatlus').closest('.kg').querySelector('label').textContent,true]];
+  if(g('rKontroll').offsetParent!==null) read.push(['vKontroll',g('lKontroll').textContent,false]);
+  read.push(['vHooldus',g('lHooldus').textContent,false]);
+  const olekTekst=vormOlek==='korras'?'Korras':vormOlek==='puudus'?'Puudus':'valimata';
+  const p=kysi('Mida tühjendan?','', [{tekst:'Tühjenda valitud', klass:'ohtlik', vaartus:true},{tekst:'Loobu', klass:'tavaline', vaartus:false}]);
+  const t=g('kysiTekst'); t.textContent='Mida tühjendan?';
+  const ala=document.createElement('div'); ala.style.marginTop='8px';
+  read.forEach(([id,nimi,vaike])=>{ const l=document.createElement('label'); l.className='tyhjValik'; l.innerHTML='<input type="checkbox" data-id="'+id+'"'+(vaike&&g(id).value?' checked':'')+'>'; l.appendChild(document.createTextNode(nimi+kp(id))); ala.appendChild(l); });
+  const lo=document.createElement('label'); lo.className='tyhjValik'; lo.innerHTML='<input type="checkbox" data-id="olek"'+(vormOlek?' checked':'')+'>'; lo.appendChild(document.createTextNode('Olek ja märkus ('+olekTekst+')')); ala.appendChild(lo);
+  const v=document.createElement('span'); v.className='vaike'; v.textContent='Muutub alles siis, kui vajutad „Salvesta“. „Loobu“ kaardil jätab kõik endiseks.'; ala.appendChild(v);
+  t.appendChild(ala);
+  const valitud=()=>[...ala.querySelectorAll('input:checked')].map(i=>i.dataset.id);
+  let vlt=[]; ala.addEventListener('change',()=>{ vlt=valitud(); }); vlt=valitud();
+  const ok=await p; if(!ok || !vlt.length) return;
+  vlt.forEach(id=>{ if(id==='olek'){ vormOlek=''; g('vMarkus').value=''; } else { g(id).value=''; g(id).classList.remove('automaatne'); } });
+  vormTyhjendatud=true;
+  uuendaVormiVarvid();
+  teade('Tühjendatud – vajuta „Salvesta“');
+}
 /* skaneerimisel: vaatluse kuupäevaks tänane (ei salvesta ise – kasutaja vajutab „Salvesta“) */
 function taidaSkaneerimisel(){
   const v=document.getElementById('vVaatlus');
