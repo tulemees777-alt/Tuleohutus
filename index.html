@@ -291,6 +291,14 @@
   .vorm textarea{min-height:110px; resize:vertical;}
   .kuupRida{display:flex; gap:8px; align-items:stretch;}
   .kuupRida input[type=date]{flex:1; min-width:0;}
+  .kuuValik{flex:1; display:flex; gap:6px; min-width:0;}
+  .kuuValik{align-items:flex-end;}
+  .vorm .kuuValik label, .kuuValik label{margin:0; display:flex; flex-direction:column; gap:3px; min-width:0; font-size:.85rem; font-weight:600; color:#dfe6ee;}
+  .kuuValik label.kuuK{flex:0 0 84px;} .kuuValik label.kuuA{flex:1;}
+  .kuuValik select{width:100%; margin:0 !important; box-sizing:border-box; height:46px; min-width:0; font-size:1rem; padding:0 6px; border:1px solid #c9d5ea; border-radius:8px; background:#fff; color:#1a2b3c;}
+  .kuupRida.kuuRida{align-items:flex-end; margin-bottom:6px;}
+  .kuupRida.kuuRida .tyhjNupp{height:46px; margin:0; box-sizing:border-box;}
+  .kuuValik select.v-punane{border-color:#d32f2f; background:#fdecec;}
   .tanaNupp.tyhjNupp{padding:0 12px; min-width:44px; border-color:#c62828; color:#c62828; font-weight:800;}
   .tyhjendaNupp{width:100%; padding:12px; margin:0 0 8px; border-radius:10px; border:2px solid #90a4ae; background:#fff; color:#263238; font-weight:700; font-size:1rem; cursor:pointer;}
   .tyhjValik{display:block; text-align:left; padding:7px 2px; font-size:1.02rem; font-weight:600; cursor:pointer;}
@@ -554,7 +562,7 @@
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 07.12.2026-A</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 07.12.2026-C</div>
   </div>
 </div>
 
@@ -983,16 +991,39 @@ function sulgeKustutid(){ document.getElementById('kustutidVaade').style.display
 function seaKuuValjad(tyyp){
   ['vKontroll','vHooldus'].forEach(id=>{
     const e=document.getElementById(id), kuu=kuuValjad(tyyp, id==='vKontroll'?'kontroll':'hooldus');
-    const soov=kuu?'month':'date';
-    if(e.dataset.liik!==soov){ e.value=''; try{ e.type=soov; }catch(x){} e.dataset.liik=soov;
-      if(kuu && e.type!=='month'){ e.type='text'; e.placeholder='KK/AAAA'; e.inputMode='numeric'; } else e.placeholder=''; }
+    let v=document.getElementById(id+'Kuu');
+    if(kuu && !v){
+      v=document.createElement('span'); v.className='kuuValik'; v.id=id+'Kuu';
+      const k=document.createElement('select'), a=document.createElement('select');
+      k.innerHTML='<option value="">–</option>'+KUUD.map((n,i)=>'<option value="'+String(i+1).padStart(2,'0')+'" aria-label="'+n+'">'+(i+1)+'</option>').join('');
+      const ny=new Date().getFullYear(); let ao='<option value="">–</option>';
+      for(let y=ny+1;y>=ny-30;y--) ao+='<option>'+y+'</option>';
+      a.innerHTML=ao;
+      const muuda=()=>{ e.value=(k.value&&a.value)? a.value+'-'+k.value : ''; vormTyhjendatud=vormTyhjendatud||!e.value; uuendaVormiVarvid(); };
+      k.onchange=muuda; a.onchange=muuda;
+      const lk=document.createElement('label'); lk.className='kuuK'; lk.append('Kuu',k);
+      const la=document.createElement('label'); la.className='kuuA'; la.append('Aasta',a);
+      v.appendChild(lk); v.appendChild(la); e.parentNode.insertBefore(v,e);
+    }
+    if(e.type!=='text') e.type='text';
+    e.style.display=kuu?'none':''; if(v) v.style.display=kuu?'flex':'none';
+    e.parentNode.classList.toggle('kuuRida',!!kuu);
+    if(!kuu && e.type!=='date') e.type='date';
+  });
+}
+const KUUD=['jaanuar','veebruar','märts','aprill','mai','juuni','juuli','august','september','oktoober','november','detsember'];
+/* peidetud väärtuse (YYYY-MM) → kuu/aasta valikud */
+function kuuValikSync(){
+  ['vKontroll','vHooldus'].forEach(id=>{
+    const v=document.getElementById(id+'Kuu'); if(!v||v.style.display==='none') return;
+    const m=String(document.getElementById(id).value).match(/^(\d{4})-(\d{2})/), [k,a]=v.querySelectorAll('select');
+    if(m && ![...a.options].some(o=>o.value===m[1])){ const o=document.createElement('option'); o.textContent=m[1]; a.appendChild(o); }
+    k.value=m?m[2]:''; a.value=m?m[1]:'';
   });
 }
 function vormKpVaartus(iso,valj){
   if(!iso) return '';
-  if(!kuuValjad(aktiivneTyyp,valj)) return iso;
-  const e=document.getElementById(valj==='kontroll'?'vKontroll':'vHooldus');
-  return e.type==='month'? String(iso).slice(0,7) : kuuEst(iso);
+  return kuuValjad(aktiivneTyyp,valj)? String(iso).slice(0,7) : iso;
 }
 /* vormi väärtus → salvestatav ISO */
 function vormKp(id,valj){ const v=document.getElementById(id).value; return kuuValjad(aktiivneTyyp,valj)? kuuIso(v) : v; }
@@ -1009,6 +1040,7 @@ function avaVorm(kood){
   seaKuuValjad(aktiivneTyyp);
   document.getElementById('vKontroll').value=vormKpVaartus(s.kontroll,'kontroll');
   document.getElementById('vHooldus').value=vormKpVaartus(s.hooldus,'hooldus');
+  kuuValikSync();
   document.getElementById('lHooldus').textContent=T.hooldusSilt;
   const naitaKontroll=!!T.kontrollSilt;
   document.getElementById('lKontroll').style.display=naitaKontroll?'block':'none';
@@ -2964,7 +2996,7 @@ async function skanneeri(){
 function tanaIso(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function panaTana(id){ document.getElementById(id).value=tanaIso(); uuendaVormiVarvid(); }
 /* ✕ kuupäeva kõrval: tühjendab selle välja (päriselt alles „Salvesta“ järel) */
-function tyhjendaVali(id){ const e=document.getElementById(id); e.value=''; e.classList.remove('automaatne'); vormTyhjendatud=true; uuendaVormiVarvid(); }
+function tyhjendaVali(id){ const e=document.getElementById(id); e.value=''; e.classList.remove('automaatne'); vormTyhjendatud=true; kuuValikSync(); uuendaVormiVarvid(); }
 let vormTyhjendatud=false;
 /* „Tühjenda kuupäevad…“: vali linnukestega, mida tühjendada */
 async function tyhjendaKuupaevad(){
@@ -2986,6 +3018,7 @@ async function tyhjendaKuupaevad(){
   const ok=await p; if(!ok || !vlt.length) return;
   vlt.forEach(id=>{ if(id==='olek'){ vormOlek=''; g('vMarkus').value=''; } else { g(id).value=''; g(id).classList.remove('automaatne'); } });
   vormTyhjendatud=true;
+  kuuValikSync();
   uuendaVormiVarvid();
   teade('Tühjendatud – vajuta „Salvesta“');
 }
@@ -3041,6 +3074,7 @@ function uuendaVormiVarvid(){
   [['vaatlus','vVaatlus','iVaatlus'],['kontroll','vKontroll','iKontroll'],['hooldus','vHooldus','iHooldus']].forEach(([k,inp,info])=>{
     const o=v[k]||{varv:'',tekst:''}, el=g(inp), i=g(info);
     el.classList.toggle('v-punane',o.varv==='punane');
+    const kv=document.getElementById(inp+'Kuu'); if(kv) kv.querySelectorAll('select').forEach(x=>x.classList.toggle('v-punane',o.varv==='punane'));
     el.classList.toggle('v-kollane',o.varv==='kollane');
     if(o.varv) el.classList.remove('automaatne');
     i.textContent=o.tekst?(o.tekst.charAt(0).toUpperCase()+o.tekst.slice(1)):'';
