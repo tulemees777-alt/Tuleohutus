@@ -554,7 +554,7 @@
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 03.12.2026-A</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 07.12.2026-A</div>
   </div>
 </div>
 
@@ -979,6 +979,23 @@ async function vormKustutaLoplikult(){
   if(document.getElementById('plaanVaade').style.display==='flex') joonistaSildid();
 }
 function sulgeKustutid(){ document.getElementById('kustutidVaade').style.display='none'; }
+/* kustutite/voolikute hooldus ja kontroll: kuu-väli (KK/AAAA); uksed: tavaline kuupäev */
+function seaKuuValjad(tyyp){
+  ['vKontroll','vHooldus'].forEach(id=>{
+    const e=document.getElementById(id), kuu=kuuValjad(tyyp, id==='vKontroll'?'kontroll':'hooldus');
+    const soov=kuu?'month':'date';
+    if(e.dataset.liik!==soov){ e.value=''; try{ e.type=soov; }catch(x){} e.dataset.liik=soov;
+      if(kuu && e.type!=='month'){ e.type='text'; e.placeholder='KK/AAAA'; e.inputMode='numeric'; } else e.placeholder=''; }
+  });
+}
+function vormKpVaartus(iso,valj){
+  if(!iso) return '';
+  if(!kuuValjad(aktiivneTyyp,valj)) return iso;
+  const e=document.getElementById(valj==='kontroll'?'vKontroll':'vHooldus');
+  return e.type==='month'? String(iso).slice(0,7) : kuuEst(iso);
+}
+/* vormi väärtus → salvestatav ISO */
+function vormKp(id,valj){ const v=document.getElementById(id).value; return kuuValjad(aktiivneTyyp,valj)? kuuIso(v) : v; }
 function avaVorm(kood){
   vormSkeemilt=null; vormTyhjendatud=false;   /* avaSkeemiltKaart paneb uuesti */
   const m=valitudMaja();
@@ -989,8 +1006,9 @@ function avaVorm(kood){
   document.getElementById('vormKood').textContent=s.kood;
   document.getElementById('vormAsukoht').textContent=T.nimi.slice(0,-1)+' '+s.kood+' – '+m+(s.info?' · '+s.info:'');
   document.getElementById('vVaatlus').value=s.vaatlus||'';
-  document.getElementById('vKontroll').value=s.kontroll||'';
-  document.getElementById('vHooldus').value=s.hooldus||'';
+  seaKuuValjad(aktiivneTyyp);
+  document.getElementById('vKontroll').value=vormKpVaartus(s.kontroll,'kontroll');
+  document.getElementById('vHooldus').value=vormKpVaartus(s.hooldus,'hooldus');
   document.getElementById('lHooldus').textContent=T.hooldusSilt;
   const naitaKontroll=!!T.kontrollSilt;
   document.getElementById('lKontroll').style.display=naitaKontroll?'block':'none';
@@ -1067,8 +1085,8 @@ async function salvestaVorm(){
   const s=((andmed[m]&&andmed[m][aktiivneTyyp])||[]).find(x=>x.kood===aktiivneKood);
   if(s){
     s.vaatlus=document.getElementById('vVaatlus').value;
-    s.kontroll=document.getElementById('vKontroll').value;
-    s.hooldus=document.getElementById('vHooldus').value;
+    s.kontroll=vormKp('vKontroll','kontroll');
+    s.hooldus=vormKp('vHooldus','hooldus');
     if(aktiivneTyyp==='uks'){
       const vt=s.tulekindlus||'', vk=s.korrus||'', vl=s.liik||'';
       s.tulekindlus=document.getElementById('vTulekindlus').value;
@@ -1379,6 +1397,18 @@ let skeemiValitud=null, filtriVarv=null, skeemiKihtOlemas=false;
 function kvartaliNr(d){ return d.getFullYear()*4+Math.floor(d.getMonth()/3); }
 function kuupLoe(iso){ const [y,m,d]=String(iso).split('-').map(Number); return new Date(y,(m||1)-1,d||1); }
 function kpEst(iso){ return String(iso).split('-').reverse().join('.'); }
+/* Kustutite ja voolikute hooldus ja kontroll on kuu täpsusega (lipikul kuu ja aasta – SiM määrus nr 44 § 12, EVS 933:2022 p 10.1).
+   Salvestatakse kuu esimese päevana (YYYY-MM-01), näidatakse KK/AAAA, tähtaeg kehtib kuu lõpuni. */
+function kuuValjad(tyyp,valj){ return (tyyp==='tk'||tyyp==='ttv') && (valj==='hooldus'||valj==='kontroll'); }
+function kuuEst(iso){ const m=String(iso||'').match(/^(\d{4})-(\d{2})/); return m? m[2]+'/'+m[1] : (iso||''); }
+function naitaKp(iso,tyyp,valj){ return kuuValjad(tyyp,valj)? kuuEst(iso) : kuupEst(iso); }
+/* vormi kuu-välja väärtus (YYYY-MM või KK/AAAA, KK.AAAA) → YYYY-MM-01 */
+function kuuIso(v){
+  v=String(v||'').trim(); if(!v) return '';
+  let m=v.match(/^(\d{4})-(\d{1,2})/); if(m) return m[1]+'-'+m[2].padStart(2,'0')+'-01';
+  m=v.match(/^(\d{1,2})[.\/](\d{4})$/); if(m) return m[2]+'-'+m[1].padStart(2,'0')+'-01';
+  return v;
+}
 /* olek ja vaba märkus: uutel kirjetel s.olek ('korras'|'puudus'|''), vanadel tuletatakse märkuse tekstist */
 function olekJaMarkus(s){
   if(s.olek!==undefined) return {olek:s.olek||'', markus:s.markus||''};
@@ -1408,8 +1438,16 @@ function valjaOlekud(s,tyyp){
       r.vaatlus={varv:'', tekst:'selle kvartali vaatlus tegemata (tähtaeg '+String(lp.getDate()).padStart(2,'0')+'.'+String(lp.getMonth()+1).padStart(2,'0')+'.'+lp.getFullYear()+')', hall:true}; }
     else r.vaatlus={varv:'', tekst:''};
   }
-  const tahtaeg=(kp,maxP,nimi,hoiatus=true)=>{
+  const tahtaeg=(kp,maxP,nimi,hoiatus=true,kuu=false)=>{
     if(!kp) return {varv:'punane', tekst:nimi+' puudub'};
+    if(kuu){ /* kuu täpsusega: kehtib kuni (kuu + N aastat) viimase päeva lõpuni */
+      const a=kuupLoe(kp), aastaid=Math.round(maxP/365.25), lopp=new Date(a.getFullYear()+aastaid, a.getMonth()+1, 0);
+      const lopTxt=String(lopp.getMonth()+1).padStart(2,'0')+'/'+lopp.getFullYear();
+      const jaanud=(lopp-tana)/PAEV+1;
+      if(jaanud<0) return {varv:'punane', tekst:nimi+' tähtaeg möödas ('+lopTxt+')'};
+      if(hoiatus && jaanud<=30) return {varv:'', tekst:nimi+' tähtaeg '+lopTxt, hall:true};
+      return {varv:'', tekst:'kehtib kuni '+lopTxt, hall:true};
+    }
     const jaanud=maxP-(tana-kuupLoe(kp))/PAEV;
     const lopp=new Date(kuupLoe(kp).getTime()+maxP*PAEV);
     const lopTxt=String(lopp.getDate()).padStart(2,'0')+'.'+String(lopp.getMonth()+1).padStart(2,'0')+'.'+lopp.getFullYear();
@@ -1417,8 +1455,8 @@ function valjaOlekud(s,tyyp){
     if(hoiatus && jaanud<=30) return {varv:'', tekst:nimi+' tähtaeg '+lopTxt, hall:true};  /* kollast enam pole – ainult info */
     return {varv:'', tekst:'kehtib kuni '+lopTxt, hall:true};
   };
-  if(T.kontrollMax) r.kontroll=tahtaeg(s.kontroll,T.kontrollMax,'kontrolli',false); /* kontrollil 30 p hoiatust pole (Tarmo soov) */
-  if(!(tyyp==='uks' && (s.tulekindlus||'')==='-')) r.hooldus=tahtaeg(s.hooldus,T.hooldusMax,'hoolduse');
+  if(T.kontrollMax) r.kontroll=tahtaeg(s.kontroll,T.kontrollMax,'kontrolli',false,kuuValjad(tyyp,'kontroll')); /* kontrollil 30 p hoiatust pole (Tarmo soov) */
+  if(!(tyyp==='uks' && (s.tulekindlus||'')==='-')) r.hooldus=tahtaeg(s.hooldus,T.hooldusMax,'hoolduse',true,kuuValjad(tyyp,'hooldus'));
   const om=olekJaMarkus(s);
   if(om.olek==='puudus') r.olek={varv:'punane', tekst:'puudus'+(om.markus?': '+om.markus:'')};
   else if(om.olek==='korras') r.olek={varv:'', tekst:''};
@@ -2396,11 +2434,13 @@ function kuupIso(v){
   if(s==='-') return '-';
   const m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
   if(m) return m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');
+  const k=s.match(/^(\d{1,2})[.\/](\d{4})$/);   /* kuu täpsusega KK/AAAA */
+  if(k) return k[2]+'-'+String(k[1]).padStart(2,'0')+'-01';
   if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
   return s;
 }
 function kuupEst(iso){ if(!iso||iso==='-') return iso||''; const p=iso.split('-'); return p.length===3? p[2]+'.'+p[1]+'.'+p[0] : iso; }
-function tanane(){ return kuupEst(new Date().toISOString().slice(0,10)); }
+function tanane(){ return kuupEst(tanaIso()); }   /* kohalik kuupäev (mitte UTC – pärast keskööd oli failinimes eilne kuupäev) */
 
 /* ---- EKSPORT ---- */
 /* maja andmed Exceli päisesse (firma ja täisaadress) */
@@ -2469,7 +2509,7 @@ async function eksport(){
     const list=a[L.voti]||[];
     const read=list.map(s=> L.voti==='uks'
       ? [s.kood, s.tulekindlus||'', exceliKuup(s.hooldus), exceliKuup(s.vaatlus), markusEksport(s)]
-      : [s.kood, exceliKuup(s.hooldus), exceliKuup(s.kontroll), exceliKuup(s.vaatlus), markusEksport(s)]);
+      : [s.kood, exceliKuup(s.hooldus?String(s.hooldus).slice(0,7)+'-01':''), exceliKuup(s.kontroll?String(s.kontroll).slice(0,7)+'-01':''), exceliKuup(s.vaatlus), markusEksport(s)]);
     const viimane=5+Math.max(read.length, TUHJAD_READ);
     for(let r=6;r<=viimane;r++){
       const rida=ws.getRow(r), v=read[r-6]||[];
@@ -2480,7 +2520,7 @@ async function eksport(){
         x.border=raam;
         if((r-6)%2===0) x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9E1F2'}};
         x.alignment={vertical:'top'};
-        if(c>=2&&c<=4){ x.alignment={horizontal:'center',vertical:'top'}; x.numFmt='dd.mm.yyyy'; }
+        if(c>=2&&c<=4){ x.alignment={horizontal:'center',vertical:'top'}; x.numFmt=(L.voti!=='uks'&&c<=3)?'mm/yyyy':'dd.mm.yyyy'; }
         if(c===5) x.alignment={wrapText:true,vertical:'top'};
       }
       /* pikk märkus: tee rida nii kõrgeks, et kogu tekst oleks näha ka prinditult (~48 märki rea kohta, varuga) */
@@ -2510,9 +2550,9 @@ function eksportVana(){
     const wb=XLSX.utils.book_new();
     const majaNimi=document.querySelector('#maja option:checked').textContent;
     const tk=[[majaNimi],['Nimetus','10a hooldus','2a kontroll','Vaatlus (kv)','Märkus']]
-      .concat((a.tk||[]).map(s=>[s.kood,kuupEst(s.hooldus),kuupEst(s.kontroll),kuupEst(s.vaatlus),markusEksport(s)]));
+      .concat((a.tk||[]).map(s=>[s.kood,kuuEst(s.hooldus),kuuEst(s.kontroll),kuupEst(s.vaatlus),markusEksport(s)]));
     const ttv=[[majaNimi],['Nimetus','5a hooldus','1a kontroll','Vaatlus (kv)','Märkus']]
-      .concat((a.ttv||[]).map(s=>[s.kood,kuupEst(s.hooldus),kuupEst(s.kontroll),kuupEst(s.vaatlus),markusEksport(s)]));
+      .concat((a.ttv||[]).map(s=>[s.kood,kuuEst(s.hooldus),kuuEst(s.kontroll),kuupEst(s.vaatlus),markusEksport(s)]));
     const uks=[[majaNimi],['Nimetus','Tulekindlus','6 kuud (hooldus)','Vaatlus (kv)','Märkus']]
       .concat((a.uks||[]).map(s=>[s.kood,s.tulekindlus||'',kuupEst(s.hooldus),kuupEst(s.vaatlus),markusEksport(s)]));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(tk), 'Tulekustutid');
@@ -2523,8 +2563,8 @@ function eksportVana(){
   }else{
     /* varuvariant ilma internetita: CSV */
     let read=['Nimetus;Tüüp;Hooldus;Kontroll;Tulekindlus;Vaatlus (kv);Märkus'];
-    (a.tk||[]).forEach(s=>read.push([s.kood,'Tulekustutid',kuupEst(s.hooldus),kuupEst(s.kontroll),'',kuupEst(s.vaatlus),markusEksport(s)].join(';')));
-    (a.ttv||[]).forEach(s=>read.push([s.kood,'Voolikud',kuupEst(s.hooldus),kuupEst(s.kontroll),'',kuupEst(s.vaatlus),markusEksport(s)].join(';')));
+    (a.tk||[]).forEach(s=>read.push([s.kood,'Tulekustutid',kuuEst(s.hooldus),kuuEst(s.kontroll),'',kuupEst(s.vaatlus),markusEksport(s)].join(';')));
+    (a.ttv||[]).forEach(s=>read.push([s.kood,'Voolikud',kuuEst(s.hooldus),kuuEst(s.kontroll),'',kuupEst(s.vaatlus),markusEksport(s)].join(';')));
     (a.uks||[]).forEach(s=>read.push([s.kood,'Uksed',kuupEst(s.hooldus),'',s.tulekindlus||'',kuupEst(s.vaatlus),markusEksport(s)].join(';')));
     const blob=new Blob(['\ufeff'+read.join('\r\n')],{type:'text/csv;charset=utf-8'});
     const u=URL.createObjectURL(blob); const l=document.createElement('a');
@@ -2929,7 +2969,7 @@ let vormTyhjendatud=false;
 /* „Tühjenda kuupäevad…“: vali linnukestega, mida tühjendada */
 async function tyhjendaKuupaevad(){
   const g=id=>document.getElementById(id);
-  const kp=id=>g(id).value?' ('+kpEst(g(id).value)+')':' (tühi)';
+  const kp=id=>{ const v=id==='vVaatlus'?g(id).value:vormKp(id,id==='vKontroll'?'kontroll':'hooldus'); return v?' ('+(id==='vVaatlus'?kpEst(v):naitaKp(v,aktiivneTyyp,id==='vKontroll'?'kontroll':'hooldus'))+')':' (tühi)'; };
   const read=[['vVaatlus',g('tanaVaatlus').closest('.kg').querySelector('label').textContent,true]];
   if(g('rKontroll').offsetParent!==null) read.push(['vKontroll',g('lKontroll').textContent,false]);
   read.push(['vHooldus',g('lHooldus').textContent,false]);
@@ -2995,7 +3035,7 @@ function valiOlek(o){
 /* värvib vormi väljad sama reegli järgi mis skeemil (arvutatakse jooksvalt vormi väärtustest) */
 function uuendaVormiVarvid(){
   const g=id=>document.getElementById(id);
-  const tmp={vaatlus:g('vVaatlus').value, kontroll:g('vKontroll').value, hooldus:g('vHooldus').value,
+  const tmp={vaatlus:g('vVaatlus').value, kontroll:vormKp('vKontroll','kontroll'), hooldus:vormKp('vHooldus','hooldus'),
              olek:vormOlek, markus:g('vMarkus').value, tulekindlus:g('vTulekindlus').value};
   const v=valjaOlekud(tmp,aktiivneTyyp);
   [['vaatlus','vVaatlus','iVaatlus'],['kontroll','vKontroll','iKontroll'],['hooldus','vHooldus','iHooldus']].forEach(([k,inp,info])=>{
@@ -4501,7 +4541,7 @@ async function looAruanne(){
   }
   const keha=tabel.map(s=> s.pealkiri!==undefined ? [{content:s.pealkiri, colSpan:5}] : aktiivneTyyp==='uks'
     ? [s.kood, s.tulekindlus||'', kuupEst(s.hooldus), kuupEst(s.vaatlus), markusEksport(s)]
-    : [s.kood, kuupEst(s.hooldus), kuupEst(s.kontroll), kuupEst(s.vaatlus), markusEksport(s)]);
+    : [s.kood, kuuEst(s.hooldus), kuuEst(s.kontroll), kuupEst(s.vaatlus), markusEksport(s)]);
   const olekud=tabel.map(s=>s.pealkiri!==undefined?{}:valjaOlekud(s,aktiivneTyyp));
   doc.autoTable({
     startY:y, head:[L.paised], body:keha, margin:{left:ML,right:MR,bottom:16},
@@ -4886,7 +4926,7 @@ async function looAruanneAken(){
     const v=valjaOlekud(s,aktiivneTyyp), c=k=>vk(v[k]&&v[k].varv);
     rid+= aktiivneTyyp==='uks'
       ? '<tr><td>'+esc(s.kood)+'</td><td class="c">'+esc(s.tulekindlus||'')+'</td><td'+c('hooldus')+'>'+kuupEst(s.hooldus)+'</td><td'+c('vaatlus')+'>'+kuupEst(s.vaatlus)+'</td><td'+c('olek')+'>'+esc(markusEksport(s))+'</td></tr>'
-      : '<tr><td>'+esc(s.kood)+'</td><td'+c('hooldus')+'>'+kuupEst(s.hooldus)+'</td><td'+c('kontroll')+'>'+kuupEst(s.kontroll)+'</td><td'+c('vaatlus')+'>'+kuupEst(s.vaatlus)+'</td><td'+c('olek')+'>'+esc(markusEksport(s))+'</td></tr>';
+      : '<tr><td>'+esc(s.kood)+'</td><td'+c('hooldus')+'>'+kuuEst(s.hooldus)+'</td><td'+c('kontroll')+'>'+kuuEst(s.kontroll)+'</td><td'+c('vaatlus')+'>'+kuupEst(s.vaatlus)+'</td><td'+c('olek')+'>'+esc(markusEksport(s))+'</td></tr>';
   });
   const pealkiri='Aruanne '+m+' '+L.nimi+' '+tanane();
   const html='<html><head><meta charset="utf-8"><title>'+esc(pealkiri)+'</title><style>'
