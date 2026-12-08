@@ -1,6 +1,6 @@
 /* Evakor – võrguta töö (service worker)
    Uue versiooni avaldamisel muuda VERSIOON, siis uuendavad telefonid vahemälu. */
-const VERSIOON = 'evakor-2026-12-08f';
+const VERSIOON = 'evakor-2026-12-08g';
 /* suured skeemifailid eraldi vahemälus – ei kustu äpi uuendamisel; uus versioon = uus ?v= */
 const SUURED = 'evakor-suured';
 const FAILID = [
@@ -34,7 +34,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(k => Promise.all(k.filter(n => n !== VERSIOON && n !== SUURED).map(n => caches.delete(n))))
+      .then(k => Promise.all(k.filter(n => n !== VERSIOON && n !== SUURED && !n.startsWith('evakor-uus')).map(n => caches.delete(n))))
       .then(() => self.clients.claim())
   );
 });
@@ -44,6 +44,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  /* /uus/ (testversioon) on oma service workeriga – siin seda ei puutu, et põhiäpi vahemälu ei läheks segamini */
+  if (url.pathname.includes('/uus/')) return;
 
   /* Äpi leht: proovi võrgust (et uuendused jõuaksid kohe kohale), ilma netita vahemälust */
   if (req.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
