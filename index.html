@@ -248,6 +248,7 @@
     font-size:.9rem; opacity:0; pointer-events:none; transition:.3s; z-index:20; white-space:nowrap;
   }
   .teade.nahtav{opacity:.95;}
+  .teade.ylal{bottom:auto; top:14px;}
   input[type=file]{display:none;}
   /* telefoni külili (landscape) vaade */
   @media (orientation:landscape) and (max-height:520px){
@@ -568,7 +569,7 @@
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 08.12.2026-C</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 08.12.2026-D</div>
   </div>
 </div>
 
@@ -894,18 +895,27 @@ function salvestaPlaanid(m){
 }
 let plaanid = loePlaanid();
 
-function teade(t,ms){
+function teade(t,ms,ylal){
   const e=document.getElementById('teade');
+  e.classList.toggle('ylal',!!ylal);
   e.textContent=t; e.classList.add('nahtav');
   clearTimeout(teade.t); teade.t=setTimeout(()=>e.classList.remove('nahtav'),ms||2200);
 }
 function valitudMaja(){ return document.getElementById('maja').value; }
+/* maja valimisel (ja maja nimele vajutades) 3 s üleval: mis seisuga selle maja vaikeandmed äpis on */
+function majaAndmeTeade(){
+  const m=valitudMaja(), v=m && (typeof ANDMEVERSIOON!=='undefined') && ANDMEVERSIOON[m];
+  if(!v) return;
+  const q=String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); if(!q) return;
+  teade(m+' andmed uuendatud '+q[3]+'.'+q[2]+'.'+q[1], 3000, true);
+}
 /* skeemi tüüp: 'tk' = tulekustutid, 'ttv' = voolikud; skeemi võti = MAJA:tüüp */
 let skeemiTyyp='tk';
 function pk(){ const m=valitudMaja(); return m?m+':'+skeemiTyyp:''; }
 function tyypKoodist(kood,maja){ const l=leiaSeade(maja||valitudMaja(),kood); return l?l.ty:liikKoodist(kood); }
 function avaMajaValik(){
   const s=document.getElementById('maja');
+  majaAndmeTeade();
   if(s.showPicker){ try{ s.showPicker(); }catch(e){} }
 }
 
@@ -3277,7 +3287,7 @@ document.getElementById('maja').addEventListener('change', function(e){
     avaMajaDialoog(null);
     return;
   }
-  majaEelmine=this.value; uuendaMajaKast();
+  majaEelmine=this.value; uuendaMajaKast(); majaAndmeTeade();
 }, true);
 /* maja dialoog: m=null → uus maja */
 let majaDialoogiPeale=null;
