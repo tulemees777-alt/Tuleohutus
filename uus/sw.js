@@ -1,6 +1,6 @@
 /* Evakor uus avaleht (testversioon /uus/) – võrguta töö.
    Oma vahemälu nimed algavad 'evakor-uus', põhiäpi omasid ei puutu. */
-const VERSIOON = 'evakor-uus-2026-12-10c';
+const VERSIOON = 'evakor-uus-2026-12-10d';
 const SUURED = 'evakor-suured';
 const FAILID = [
   './', './index.html', './ulevaatus.html',
