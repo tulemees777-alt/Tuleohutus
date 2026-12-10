@@ -1,6 +1,6 @@
 /* Evakor uus avaleht (testversioon /uus/) – võrguta töö.
    Oma vahemälu nimed algavad 'evakor-uus', põhiäpi omasid ei puutu. */
-const VERSIOON = 'evakor-uus-2026-12-08a';
+const VERSIOON = 'evakor-uus-2026-12-10a';
 const SUURED = 'evakor-suured';
 const FAILID = [
   './', './index.html', './ulevaatus.html',
@@ -33,6 +33,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  /* ülevaatuste andmefailid (tood/): alati võrgust, et uuendused kohe kohale jõuaks */
+  if (url.origin === self.location.origin && url.pathname.includes('/uus/tood/')) return;
 
   /* ülevaatuse teegid CDN-ist: vahemälust, puudumisel võrgust */
   if (url.origin !== self.location.origin) {

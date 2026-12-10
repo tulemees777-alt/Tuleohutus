@@ -220,6 +220,7 @@ aside.side{display:flex;flex-direction:column;min-height:0;min-width:0;backgroun
       <div class="field" id="korrusField"><label for="fKorrus">Korrus</label><input id="fKorrus"></div>
       <div class="field"><label for="fKoht">Asukoht / ruum (valikuline)</label><input id="fKoht" placeholder="nt TK-12, ruum 105"></div>
     </div>
+    <div class="field"><label for="fNr">Punkti number</label><input id="fNr" inputmode="numeric" autocomplete="off"><div class="note">Tühi = automaatne. Kui sisestad sama korruse teise punkti numbri, ühendatakse see märge selle punktiga (sama number skeemil, loetelus üks punkt).</div></div>
     <div class="field"><label for="fTekst">Puudus ja tegevus</label><textarea id="fTekst" rows="3" required></textarea></div>
     <div class="field"><label for="fLisa">Täpsustus (pikem tekst, läheb Wordi puuduse alla)</label><textarea id="fLisa" rows="3" placeholder="nt mis täpselt valesti on, mitu tükki, kus"></textarea></div>
     <div class="field"><label for="fAlus">Alus (täitub valikust, võib muuta)</label><input id="fAlus"></div>
@@ -448,7 +449,15 @@ function loadH(){let h=null;try{h=JSON.parse(localStorage.getItem(HK)||'null')}c
  if(!h||!Array.isArray(h.list)||!h.list.length){let nm='Hoone 1';try{const o=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(o&&!o.sample&&o.meta)nm=hName(o.meta.pealkiri)||nm}catch(e){}
   h={list:[{id:'h1',nimi:nm}],cur:'h1'}}
  if(!h.list.some(x=>x.id===h.cur)) h.cur=h.list[0].id;hooned=h;saveH()}
-function save(){try{localStorage.setItem(SK(),JSON.stringify(state))}catch(e){}}
+/* muutmise ajad: iga punkt saab t (ms), osad state.muudetud[osa], kustutatud punktid state.kustutatud */
+const JALG_OSAD=['meta','osalejad','yld','esitada','olemas','pages'];let jalgS=null;
+function jalg(){if(!state||!Array.isArray(state.points))return;const P=x=>{const c=Object.assign({},x);delete c.t;return JSON.stringify(c)};const O=k=>JSON.stringify(k==='pages'?(state.pages||[]).map(x=>x&&x.korrus):state[k]);
+ const S={o:state,p:{},k:{}};state.points.forEach(p=>S.p[p.id]=P(p));JALG_OSAD.forEach(k=>S.k[k]=O(k));
+ if(jalgS&&jalgS.o===state&&!state.sample){const t=Date.now();state.points.forEach(p=>{if(jalgS.p[p.id]!==S.p[p.id])p.t=t});
+  for(const id in jalgS.p)if(!(id in S.p)){if(!Array.isArray(state.kustutatud))state.kustutatud=[];state.kustutatud=state.kustutatud.filter(d=>d.id!==id);state.kustutatud.push({id,t})}
+  JALG_OSAD.forEach(k=>{if(jalgS.k[k]!==S.k[k]){if(!state.muudetud)state.muudetud={};state.muudetud[k]=t}})}
+ jalgS=S}
+function save(){jalg();try{localStorage.setItem(SK(),JSON.stringify(state))}catch(e){}}
 function load(id){try{const v=localStorage.getItem(SK(id));return v?JSON.parse(v):null}catch(e){return null}}
 function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('to-ylevaatus',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 async function idbPut(k,v){try{const db=await idb();await new Promise((res,rej)=>{const tx=db.transaction('f','readwrite');tx.objectStore('f').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}catch(e){}}
@@ -568,6 +577,7 @@ function openEditor(p,pos){if(moving) endMove(true);closePinMenu();
  {const nn=numbering(p?state.points:[...state.points,editing])[editing.id];const kk=isK(editing)?(editing.korrus||state.pages[editing.page??curPage]?.korrus||''):'';el('dlgTitle').textContent=(p?'Muuda märget nr ':'Uus märge nr ')+nn+(kk?' · '+kk:'')}
  const side=editing.page!=null;el('ov').classList.toggle('side',side);el('sideHint').hidden=!side;el('arrowRow').hidden=true;if(side)updHint();document.body.classList.toggle('edside',side);
  el('fKorrus').value=editing.korrus||(editing.page!=null?state.pages[editing.page]?.korrus:'')||'';el('fKoht').value=editing.koht||'';el('fTekst').value=editing.tekst;el('fTahtaeg').value=editing.tahtaeg;el('fMarkus').value=editing.markus;
+ {const nm0=numbering(p?state.points:[...state.points,editing]);const cur=String(nm0[editing.id]??'');const v0=editing.sameAs?cur:(editing.nr!=null&&editing.nr!==''?String(editing.nr):'');el('fNr').value=v0;el('fNr').placeholder='automaatne ('+cur+')';el('fNr').dataset.v0=v0}
  el('fDel').hidden=!p;el('delConfirm').hidden=true;renderDest();
  el('fLisa').value=editing.lisa||'';el('fAlus').value=editing.alus||'';renderPicker(editing.kat?null:'root');
  el('ov').hidden=false;if(side&&editing.page!==curPage&&pdfDoc){curPage=editing.page;el('pageSel').value=curPage;zoom=1;renderPage().then(()=>revealPt(editing))}else{drawPins();setTimeout(()=>revealPt(editing),60)}growTa(el('fTekst'));if(!side)setTimeout(()=>el('fTekst').focus(),30)}
@@ -589,6 +599,9 @@ function closeEditor(){closePinMenu();el('ov').hidden=true;el('ov').classList.re
 el('frm').addEventListener('submit',e=>{e.preventDefault();const t=el('fTekst').value.trim();if(!t){el('fTekst').focus();return}
  Object.assign(editing,{lisa:el('fLisa').value.trim(),alus:el('fAlus').value.trim().replace(/^Alus:\s*/i,''),korrus:el('fKorrus').value.trim(),koht:el('fKoht').value.trim(),tekst:t,tahtaeg:el('fTahtaeg').value.trim(),markus:el('fMarkus').value.trim()});
  const isNew=editing.isNew;delete editing.isNew;delete editing.ex;
+ {const v=el('fNr').value.trim();if(v!==(el('fNr').dataset.v0||'')){const kr=q=>isK(q)?kOf(q):'#'+q.dest;const all=[...state.points.filter(q=>q.id!==editing.id),editing];const nm=numbering(all);const tgt=v?state.points.find(q=>q.id!==editing.id&&!q.sameAs&&kr(q)===kr(editing)&&String(nm[q.id])===v):null;
+  if(tgt){editing.sameAs=tgt.id;delete editing.nr;state.points.forEach(q=>{if(q.sameAs===editing.id)q.sameAs=tgt.id})}
+  else{delete editing.sameAs;if(v)editing.nr=v;else delete editing.nr}}}
  if(isNew){state.points.push(editing);lastId=editing.id} else state.points[state.points.findIndex(p=>p.id===editing.id)]=editing;
  save();closeEditor();renderList();showStatus(isNew?'Märge lisatud.':'Märge salvestatud.')});
 el('fCancel').onclick=closeEditor;
@@ -681,7 +694,7 @@ el('pdfIn').onchange=async e=>{const f=e.target.files[0];if(!f) return;try{const
 
 let newArm=false;
 el('btnNew').onclick=async()=>{if(!newArm){newArm=true;el('btnNew').textContent='Kinnita: kustuta kõik märked';setTimeout(()=>{newArm=false;el('btnNew').textContent='Uus ülevaatus'},4000);return}
- newArm=false;el('btnNew').textContent='Uus ülevaatus';const keepPdf=pdfBytes&&!state.sample;const pages=state.pages;state=blankState();if(keepPdf){state.pages=pages.map(p=>({korrus:p.korrus}))}save();renderMeta();
+ newArm=false;el('btnNew').textContent='Uus ülevaatus';const keepPdf=pdfBytes&&!state.sample;const pages=state.pages;state=blankState();state.too={id:'oma'};if(keepPdf){state.pages=pages.map(p=>({korrus:p.korrus}))}save();renderMeta();
  if(keepPdf){await openPdf(pdfBytes)}else{pdfDoc=null;pdfBytes=null;el('vp').innerHTML='<div class="empty">Ava skeem nupust „Ava skeem (PDF)“.</div>';el('pageSel').innerHTML='';renderList()}showStatus('Uus ülevaatus alustatud.')};
 
 /* ---------- Word export ---------- */
@@ -790,7 +803,7 @@ async function loadCurrent(){
  if(!state) state=(hooned.cur==='h1'&&hooned.list.length===1)?sampleState():blankState();
  if(state.sample) bytes=await makeSamplePdf();
  {const strip=k=>typeof k==='string'?k.replace(/^[^,]+,\s*(?=\d+\.?\s*korrus)/i,''):k;(state.pages||[]).forEach(p=>{p.korrus=strip(p.korrus)});(state.points||[]).forEach(p=>{if(p.korrus)p.korrus=strip(p.korrus)})}
- renderMeta();
+ jalgS=null;jalg();renderMeta();
  if(bytes){try{await openPdf(bytes)}catch(e){el('vp').innerHTML='<div class="empty">Skeemi ei õnnestunud avada. Ava see uuesti.</div>';renderList()}}
  else{el('vp').innerHTML='<div class="empty">'+(state.points.length?'Märkmed on alles, aga skeemi fail tuleb uuesti avada nupust „Ava skeem (PDF)“.':'Ava selle hoone skeem nupust „Ava skeem (PDF)“.')+'</div>';renderList()}}
 function leaveCur(){if(moving)endMove(true);if(!el('ov').hidden)closeEditor();closePinMenu();save()}
@@ -825,7 +838,52 @@ async function importSeeds(){if(!Array.isArray(hooned.seeded))hooned.seeded=[];c
    const st=job.state;st.sample=false;localStorage.setItem(SK(id),JSON.stringify(st));if(job.pdf)await idbPut(PK(id),bytesFromB64(job.pdf));
    hooned.seeded.push(s.key);saveH();added++}catch(e){console.warn('seed',s.file,e)}}
  return added}
-(async function start(){loadH();let n=0;try{n=await importSeeds()}catch(e){}try{const q=new URLSearchParams(location.search),t=q.get('t')||'',kood=q.get('maja')||'';if(kood){const tanav=(t.split(' - ').slice(1).join(' - ').split(',')[0]||'').trim().toLowerCase();const h=tanav&&hooned.list.find(x=>String(x.nimi||'').toLowerCase().includes(tanav));if(h){hooned.cur=h.id;saveH()}else{setTimeout(()=>showStatus('Majal '+kood+' pole siin veel ülevaatust. Lisa hoone („+ Lisa hoone“) või ava töö failist („Ava töö“).'),400)}}}catch(e){}renderH();await loadCurrent();if(n)showStatus('Smart Posti hooned lisatud või uuendatud. Vali hoone päisest „Hoone“.')})();
+/* ---------- ülevaatuste uuendamine netist ----------
+   Uue versiooni avaldamisel muuda siin selle hoone ver (andmed) ja/või skeem (PDF).
+   Failid: tood/<id>.json (andmed, ilma PDF-ita) ja tood/<id>_skeem.json (PDF). */
+const TOOD=[
+ {id:'LM13',ver:'2026-12-10',skeem:'2026-12-10'},
+ {id:'SK3',ver:'2026-12-10',skeem:'2026-12-10'}
+];
+function tooUrl(t,sk){return 'tood/'+t.id+(sk?'_skeem':'')+'.json?v='+encodeURIComponent(sk?t.skeem:t.ver)}
+function tooKp(v){const m=String(v||'').match(/^(\d{4})-(\d\d)-(\d\d)/);return m?m[3]+'.'+m[2]+'.'+m[1]:String(v||'')}
+const taidetud=v=>v!=null&&v!==''&&!(Array.isArray(v)&&!v.length);
+function liidaToo(cur,f){const out=JSON.parse(JSON.stringify(cur));const tm=out.muudetud||{},ftm=f.muudetud||{};const uuem=k=>(ftm[k]||0)>=(tm[k]||0);
+ if(f.meta&&uuem('meta')){out.meta=out.meta||{};for(const k in f.meta)if(taidetud(f.meta[k]))out.meta[k]=f.meta[k]}
+ ['yld','esitada','olemas'].forEach(k=>{if(taidetud(f[k])&&uuem(k))out[k]=f[k]});
+ if(Array.isArray(f.osalejad)&&uuem('osalejad')){out.osalejad=out.osalejad||[];f.osalejad.forEach(o=>{if(!o||!o.nimi)return;let x=out.osalejad.find(y=>(y.nimi||'').trim().toLowerCase()===o.nimi.trim().toLowerCase());if(!x){x={nimi:'',lyh:'',firma:'',epost:'',tel:''};out.osalejad.push(x)}for(const k in o)if(taidetud(o[k]))x[k]=o[k]})}
+ if(Array.isArray(f.pages)){out.pages=out.pages||[];f.pages.forEach((pg,i)=>{if(!out.pages[i])out.pages[i]=Object.assign({},pg);else if(uuem('pages')&&taidetud(pg.korrus))out.pages[i].korrus=pg.korrus})}
+ const del={},fdel={};(out.kustutatud||[]).forEach(d=>del[d.id]=d.t);(f.kustutatud||[]).forEach(d=>fdel[d.id]=d.t);
+ const pts=out.points||[];let eel=null;
+ (f.points||[]).forEach(fp=>{const i=pts.findIndex(q=>q.id===fp.id);
+  if(i<0){if(del[fp.id]!=null&&(fp.t||0)<=del[fp.id]){eel=fp.id;return}const j=eel?pts.findIndex(q=>q.id===eel):-1;pts.splice(j<0?pts.length:j+1,0,JSON.parse(JSON.stringify(fp)))}
+  else if((fp.t||0)>=(pts[i].t||0))pts[i]=JSON.parse(JSON.stringify(fp));
+  eel=fp.id});
+ out.points=pts.filter(q=>!(fdel[q.id]!=null&&(q.t||0)<=fdel[q.id]&&!(f.points||[]).some(x=>x.id===q.id)));
+ const kd={};[...(out.kustutatud||[]),...(f.kustutatud||[])].forEach(d=>{if(!kd[d.id]||kd[d.id]<d.t)kd[d.id]=d.t});out.kustutatud=Object.keys(kd).map(id=>({id,t:kd[id]}));
+ const mt=Object.assign({},tm);for(const k in ftm)if((ftm[k]||0)>(mt[k]||0))mt[k]=ftm[k];out.muudetud=mt;
+ if(f.pdfName&&uuem('pages'))out.pdfName=f.pdfName;
+ return out}
+async function uuendaTood(){if(!hooned.tood||typeof hooned.tood!=='object')hooned.tood={};const teated=[];
+ for(const t of TOOD){const m=hooned.tood[t.id]||{};if(m.ver===t.ver&&m.skeem===t.skeem)continue;
+  try{const r=await fetch(tooUrl(t),{cache:'no-cache'});if(!r.ok)throw new Error(r.status);const job=await r.json();if(job.app!=='to-ylevaatus'||!job.state)throw new Error('vale fail');
+   const nm=hName(job.hoone)||t.id;let h=null,cur=null;
+   for(const x of hooned.list){const s=load(x.id);if(s&&s.too&&s.too.id===t.id){h=x;cur=s}}
+   if(!h){const ids=new Set((job.state.points||[]).map(p=>p.id));const sama=hooned.list.filter(x=>x.nimi===nm);
+    for(const x of sama){const s=load(x.id);if(s&&s.too)continue;if(!s||s.sample||!(s.points||[]).length||s.points.some(p=>ids.has(p.id))){h=x;cur=s}}
+    if(!h&&sama.length){hooned.tood[t.id]={ver:t.ver,skeem:t.skeem};saveH();continue}}
+   let uus=false;
+   if(!h){const only=hooned.list.length===1&&hooned.list[0].id==='h1';const o=only?load('h1'):null;
+    if(only&&(!o||o.sample||(!o.points.length&&!o.pdfName))){h=hooned.list[0];h.nimi=nm;hooned.cur='h1'}else{h={id:newHid(),nimi:nm};hooned.list.push(h)}cur=null;uus=true}
+   const tyhi=!cur||cur.sample||(!(cur.points||[]).length&&!cur.pdfName);
+   const st=tyhi?JSON.parse(JSON.stringify(job.state)):liidaToo(cur,job.state);st.sample=false;st.too={id:t.id,ver:t.ver};
+   let skOk=m.skeem;
+   if(tyhi||m.skeem!==t.skeem||!(await idbGet(PK(h.id)))){try{const rs=await fetch(tooUrl(t,1),{cache:'no-cache'});if(!rs.ok)throw new Error(rs.status);const sk=await rs.json();
+     if(sk.pdf){await idbPut(PK(h.id),bytesFromB64(sk.pdf));if(sk.pdfName)st.pdfName=sk.pdfName;if(!tyhi&&Array.isArray(job.state.pages))st.pages=job.state.pages.map((pg,i)=>Object.assign({},st.pages&&st.pages[i]||{},{korrus:pg.korrus}));skOk=t.skeem}}catch(e){console.warn('skeem',t.id,e)}}
+   localStorage.setItem(SK(h.id),JSON.stringify(st));if(uus)hooned.cur=hooned.cur||h.id;
+   hooned.tood[t.id]={ver:t.ver,skeem:skOk};saveH();teated.push(nm+(uus?' lisatud ':' uuendatud ')+tooKp(t.ver))}catch(e){console.warn('too',t.id,e)}}
+ return teated}
+(async function start(){loadH();let n=0,tt=[];try{n=await importSeeds()}catch(e){}try{tt=await uuendaTood()}catch(e){}try{const q=new URLSearchParams(location.search),t=q.get('t')||'',kood=q.get('maja')||'';if(kood){const tanav=(t.split(' - ').slice(1).join(' - ').split(',')[0]||'').trim().toLowerCase();const h=tanav&&hooned.list.find(x=>String(x.nimi||'').toLowerCase().includes(tanav));if(h){hooned.cur=h.id;saveH()}else{setTimeout(()=>showStatus('Majal '+kood+' pole siin veel ülevaatust. Lisa hoone („+ Lisa hoone“) või ava töö failist („Ava töö“).'),400)}}}catch(e){}renderH();await loadCurrent();if(tt.length)showStatus('Andmed netist: '+tt.join('; ')+'.');else if(n)showStatus('Smart Posti hooned lisatud või uuendatud. Vali hoone päisest „Hoone“.')})();
 </script>
 
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}</script>
