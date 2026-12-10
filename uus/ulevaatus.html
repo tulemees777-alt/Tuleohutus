@@ -842,8 +842,8 @@ async function importSeeds(){if(!Array.isArray(hooned.seeded))hooned.seeded=[];c
    Uue versiooni avaldamisel muuda siin selle hoone ver (andmed) ja/või skeem (PDF).
    Failid: tood/<id>.json (andmed, ilma PDF-ita) ja tood/<id>_skeem.json (PDF). */
 const TOOD=[
- {id:'LM13',ver:'2026-12-10d',skeem:'2026-12-10'},
- {id:'SK3',ver:'2026-12-10d',skeem:'2026-12-10'}
+ {id:'LM13',ver:'2026-12-10e',skeem:'2026-12-10'},
+ {id:'SK3',ver:'2026-12-10e',skeem:'2026-12-10'}
 ];
 function tooUrl(t,sk){return 'tood/'+t.id+(sk?'_skeem':'')+'.json?v='+encodeURIComponent(sk?t.skeem:t.ver)}
 function tooKp(v){const m=String(v||'').match(/^(\d{4})-(\d\d)-(\d\d)/);return m?m[3]+'.'+m[2]+'.'+m[1]:String(v||'')}
