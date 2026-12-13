@@ -1,6 +1,6 @@
 /* Evakor – võrguta töö (service worker)
    Uue versiooni avaldamisel muuda VERSIOON, siis uuendavad telefonid vahemälu. */
-const VERSIOON = 'evakor-2026-12-10b';
+const VERSIOON = 'evakor-2026-12-13a';
 /* suured skeemifailid eraldi vahemälus – ei kustu äpi uuendamisel; uus versioon = uus ?v= */
 const SUURED = 'evakor-suured';
 const FAILID = [
@@ -78,7 +78,8 @@ self.addEventListener('fetch', e => {
 
   /* Teegid ja ikoonid: vahemälust, puudumisel võrgust */
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(v => v || fetch(req).then(r => {
+    /* otsi ainult põhiäpi enda vahemälust – muidu võib vastu tulla /uus/ testlehe vahemälus olev vana koopia (nt lib/skeemid.js) */
+    caches.open(VERSIOON).then(c => c.match(req, { ignoreSearch: true })).then(v => v || fetch(req).then(r => {
       if (r.ok) { const k = r.clone(); caches.open(VERSIOON).then(c => c.put(req, k)); }
       return r;
     }))
