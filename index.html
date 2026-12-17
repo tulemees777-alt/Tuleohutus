@@ -588,7 +588,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 17.12.2026-E</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 17.12.2026-F</div>
   </div>
 </div>
 
@@ -1282,7 +1282,7 @@ function skeemiPealkiri(maja){
 /* suured skeemipildid (VJ, RARA) – laetakse eraldi failist alles siis, kui neid vaja on */
 const SUURED_SKEEMID={
   VJ:{fail:'lib/skeemid_vj.js?v=2', muutuja:'VJ_LEHED', votmed:['VJ:uks'], nimi:'Väike-Järve'},
-  RARA:{fail:'lib/skeemid_rara.js?v=3', muutuja:'RARA_LEHED', votmed:['RARA:tk','RARA:uks'], nimi:'Rahvusraamatukogu'}
+  RARA:{fail:'lib/skeemid_rara.js?v=4', muutuja:'RARA_LEHED', votmed:['RARA:tk','RARA:uks'], nimi:'Rahvusraamatukogu'}
 };
 function suurLehed(m){ const c=SUURED_SKEEMID[m]; return c && window[c.muutuja]; }
 function suurSkeemidOlemas(m){ const c=SUURED_SKEEMID[m]; return !c || (suurLehed(m) && c.votmed.every(k=>plaanid[k]&&plaanid[k].lehed.length)); }
@@ -1587,7 +1587,7 @@ function paigutaKiht(){
   if(typeof joonistaNooled==='function') requestAnimationFrame(joonistaNooled);
 }
 /* ---- terav suum: kui skeem on suurendatud üle pildi täpsuse, joonistatakse nähtav osa algsest PDF-ist (vektor, ekraani täpsusega) ---- */
-const RARA_PDF=["k3", "k2", "k1", "dk1", "1", "2", "3", "4", "5", "6", "d6", "7", "d7", "8"].map(n=>'lib/rara/'+n+'.pdf?v='+(n==='7'?3:2));   /* 7. korrus: ATS nupp tõstetud ukse paremale poole (15.12.2026) */
+const RARA_PDF=["k3", "k2", "k1", "dk1", "1", "2", "3", "4", "5", "6", "d6", "7", "d7", "8"].map(n=>'lib/rara/'+n+'.pdf?v='+((n==='7'||n==='k1'||n==='k2')?3:2));   /* 7. korrus: ATS nupp tõstetud ukse paremale poole (15.12.2026) */
 const TERAV_PDF={'VJ:uks':['k1','1','1a','2','3','4','5','6'].map(n=>'lib/vj/'+n+'.pdf?v=1'), 'RARA:tk':RARA_PDF, 'RARA:uks':RARA_PDF};   /* järjekord = vaikeskeemi lehed */
 const teravDok={}; let teravTask=null, teravTaimer=null, teravNr=0;
 function teravPeida(){ teravNr++; clearTimeout(teravTaimer); const c=document.getElementById('teravKiht'); if(c) c.style.display='none'; if(teravTask){ try{ teravTask.cancel(); }catch(e){} teravTask=null; } }
@@ -3455,6 +3455,11 @@ const skeemidValmis=(async()=>{
       if((rec.pk==='RARA:tk'||rec.pk==='RARA:uks') && rec.j1215!==1){
         if(rec.joonised && rec.joonised[11]){ delete rec.joonised[11]; if(!Object.keys(rec.joonised).length) rec.joonised=null; }
         rec.j1215=1; skeemPane(rec).catch(()=>{});
+      }
+      /* RARA 17.12.2026: AB -2 ja -1 korruse (lehed 1 ja 2) pilt muutus (alumine osa on nüüd -1 korrusel, -2 korrusel ainult tehniline ruum) – nende lehtede vana pliiatsijoonisega koopia kustutatakse üks kord */
+      if((rec.pk==='RARA:tk'||rec.pk==='RARA:uks') && rec.j1217!==1){
+        if(rec.joonised){ delete rec.joonised[1]; delete rec.joonised[2]; if(!Object.keys(rec.joonised).length) rec.joonised=null; }
+        rec.j1217=1; skeemPane(rec).catch(()=>{});
       }
       /* RARA 13.12.2026: samad muudatused ka telefonis salvestatud skeemile (üks kord); kasutaja nihutatud sildid jäävad paika */
       if(rec.pk==='RARA:tk' && rec.S && rec.S.sildid && rec.S.r1213!==1 && typeof RARA_1213!=='undefined'){
