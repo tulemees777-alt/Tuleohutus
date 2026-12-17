@@ -10,7 +10,7 @@
 /* tahvlil (lühem külg vähemalt 600 punkti) suurendatakse kirja ise ekraani järgi; telefonis jääb 100%. Paigutus on rem-ühikutes ja kasvab kaasa */
 (function(){ try{ var a=Math.max(window.innerWidth,window.innerHeight), b=Math.min(window.innerWidth,window.innerHeight);
   var puude=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
-  var v=(b>=600 && puude)?Math.max(100,Math.min(150,Math.round(a/1024*100))):100;
+  var v=(b>=600 && puude)?Math.max(100,Math.min(250,Math.round(a/1152*100)))   /* 2304 punkti lai tahvel (Chrome arvutivaates) -> 200% */:100;
   window.EVAKOR_KIRI=v; document.documentElement.style.fontSize=v+'%'; }catch(e){} })();
 </script>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -576,7 +576,7 @@
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 17.12.2026-B</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 17.12.2026-C</div>
   </div>
 </div>
 
