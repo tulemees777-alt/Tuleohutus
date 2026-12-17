@@ -20,7 +20,7 @@ function evakorKiri(){ try{
   if(v!==window.EVAKOR_KIRI){ window.EVAKOR_KIRI=v; de.style.fontSize=v+'%'; }
 }catch(e){} }
 evakorKiri();
-['resize','orientationchange','pageshow','load','DOMContentLoaded','fullscreenchange','webkitfullscreenchange'].forEach(function(n){ (n==='DOMContentLoaded'||n.indexOf('fullscreen')>=0?document:window).addEventListener(n,function(){ evakorKiri(); setTimeout(evakorKiri,300); }); });
+['resize','orientationchange','pageshow','load','DOMContentLoaded','fullscreenchange','webkitfullscreenchange'].forEach(function(n){ (n==='DOMContentLoaded'||n.indexOf('fullscreen')>=0?document:window).addEventListener(n,function(){ evakorKiri(); setTimeout(function(){ evakorKiri(); try{ if(typeof kinnitaFabid==='function') kinnitaFabid(); }catch(e){} },300); }); });
 if(window.screen&&screen.orientation&&screen.orientation.addEventListener) screen.orientation.addEventListener('change',function(){ setTimeout(evakorKiri,300); });
 </script>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -143,18 +143,18 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
   #kysiKate .kinnitusNupud .roheline{background:#1da747; color:#fff;}
   #kysiKate .vaike{white-space:pre-line; display:block; font-size:.9rem; font-weight:400; color:#567; margin-top:8px;}
   .fab{position:fixed; left:14px; height:50px; padding:0 20px; border-radius:25px; border:none;
-    background:var(--sinine); color:#fff; font-size:1.05rem; font-weight:700;
+    background:var(--sinine); color:#fff; font-size:16.8px; font-weight:700;
     box-shadow:0 4px 12px rgba(0,0,0,.35); z-index:14; cursor:pointer;
     display:flex; align-items:center; justify-content:center; gap:8px;
     transform-origin:top left;}
   #fabJoonista{bottom:16px;}
   #fabSalvesta{bottom:16px; background:#1da747; display:none;}
   #fabTyhista{bottom:78px; background:var(--punane); display:none;}
-  .fab.mini{height:40px; padding:0 16px; font-size:.9rem; background:var(--sinine); color:#fff;}
+  .fab.mini{height:40px; padding:0 16px; font-size:14.4px; background:var(--sinine); color:#fff;}
   /* tööriistad: valimata = valge, valitud = täisvärv + valge rõngas (Material: Orange 700, Purple 700) */
   #fabPliiats,#fabKustukumm,#fabPuhasta,#fabLisa,#fabHn,#fabNool{display:none;}
   .fabPluss{background:#fff!important; color:#111!important; border:3px solid #DD2E2D!important; padding:0 14px 0 12px!important; gap:6px; font-weight:800;}
-  .fabPluss .plus{font-size:1.7rem; line-height:1; font-weight:800;} .fabPluss img{width:32px; height:32px; border-radius:4px; display:block;}
+  .fabPluss .plus{font-size:27.2px; line-height:1; font-weight:800;} .fabPluss img{width:32px; height:32px; border-radius:4px; display:block;}
   .fabPluss.roheline{border-color:#2e9b48!important;} .fabPluss.uks{border-color:#2D3134!important;}
   .fabPluss.aktiivne{background:#1da747!important; color:#fff!important; border-color:#0f6e2f!important;}
   #fabPluss{display:none; width:68px; height:68px!important; padding:0!important; border-radius:50%!important; background:#fff; border:4px solid #2D3134; color:#2D3134; justify-content:center; align-items:center; box-shadow:0 4px 14px rgba(0,0,0,.25); z-index:62;}
@@ -184,7 +184,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
   .suunaVorgustik button{height:56px; display:flex; align-items:center; justify-content:center; border-radius:12px; border:2px solid #c4cfdc; background:#fff; padding:0;}
   .suunaVorgustik button.v{border-color:#1da747; background:#e3f6e9;} .suunaVorgustik img{width:38px; height:38px;}
   .teisedNupp{border:2px solid #c4cfdc; background:#fff; border-radius:16px; padding:4px 10px; font-weight:700; font-size:.8rem; color:#345; cursor:pointer;} .teisedNupp.v{border-color:#2D3134; background:#e8f0fb; color:#2D3134;}
-  #fabLisa{background:#fff; color:#111; border:3px solid #DD2E2D; font-size:1.05rem; font-weight:700; padding:0 18px 0 10px; gap:8px;} #fabLisa img{width:30px; height:30px; border-radius:5px;} #fabLisa .lisaTekst{font-size:1.05rem; color:#111;} #fabLisa.aktiivne .lisaTekst{color:#fff;} #fabLisa.uks{border-color:#2D3134;} #fabLisa.aktiivne{background:#1da747; color:#fff; border:3px solid #0f6e2f;}
+  #fabLisa{background:#fff; color:#111; border:3px solid #DD2E2D; font-size:16.8px; font-weight:700; padding:0 18px 0 10px; gap:8px;} #fabLisa img{width:30px; height:30px; border-radius:5px;} #fabLisa .lisaTekst{font-size:16.8px; color:#111;} #fabLisa.aktiivne .lisaTekst{color:#fff;} #fabLisa.uks{border-color:#2D3134;} #fabLisa.aktiivne{background:#1da747; color:#fff; border:3px solid #0f6e2f;}
   /* heledad toonid; vajutades / sisselülitatuna tume */
   #fabPliiats{background:#fff; color:#2D3134; border:3px solid #2D3134;}
   #fabPliiats,#fabKustukumm{width:50px; height:50px!important; padding:0!important; border-radius:50%!important; justify-content:center; align-items:center;}
@@ -258,7 +258,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
     #plaanPaneel #ribaLoend{gap:3px; flex-wrap:nowrap;}
     #plaanPaneel #skeemiRiba{flex-direction:column;} #plaanPaneel #ribaLoend{flex-wrap:wrap;} #plaanPaneel #ribaLoend b{width:100%; text-align:center;}
     #plaanPaneel .varviNupp{min-width:0; flex:1; padding:3px 4px; font-size:.8rem; gap:3px; border-width:2px;} #plaanPaneel .varviNupp .tapp{width:10px; height:10px;}
-    .fab{height:38px; padding:0 14px; font-size:.9rem;}
+    .fab{height:38px; padding:0 14px; font-size:14.4px;}
     #fabPliiats,#fabKustukumm{width:38px; height:38px!important;} #fabPliiats svg,#fabKustukumm svg{width:26px; height:26px;}
   }
   .teade{
@@ -588,7 +588,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 17.12.2026-D</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 17.12.2026-E</div>
   </div>
 </div>
 
@@ -1835,9 +1835,10 @@ function renderPluss(){
 function paigutaPlussMenyy(){
   const m=document.getElementById('plussMenyy'), b=document.getElementById('fabPluss'); if(!m||!b||m.style.display!=='flex') return;
   const r=b.getBoundingClientRect(), kylili=window.matchMedia('(orientation:landscape) and (max-height:520px)').matches;
-  m.classList.toggle('rida', kylili);
-  if(kylili){ m.style.left=(r.right+12)+'px'; m.style.top=(r.top+r.height/2-30)+'px'; }
-  else { m.style.left=(r.left+r.width/2-30)+'px'; m.style.top=(r.top-12-m.offsetHeight)+'px'; }
+  const K=(window.EVAKOR_KIRI||100)/100;   /* tahvlil menüü K korda suurem; kasvab plussnupu juurest eemale */
+  m.classList.toggle('rida', kylili); m.style.transform=K!==1?'scale('+K+')':''; m.style.transformOrigin=kylili?'left center':'left bottom';
+  if(kylili){ m.style.left=(r.right+12*K)+'px'; m.style.top=(r.top+r.height/2-30)+'px'; }
+  else { m.style.left=(r.left+r.width/2-30*K)+'px'; m.style.top=(r.top-12*K-m.offsetHeight)+'px'; }
 }
 /* ---- ÜKS KAART: kõik liigid koos (kaardiFilter 'koik' | 'tk' | 'ttv' | 'uks') ---- */
 var kaardiFilter="koik";
@@ -2208,7 +2209,7 @@ function kinnitaFabid(){
   const vv=window.visualViewport;
   if(!vv) return;
   if(document.getElementById('plaanVaade').style.display!=='flex') return;
-  const sc=vv.scale||1;
+  const K=(window.EVAKOR_KIRI||100)/100, sc=(vv.scale||1)/K;   /* tahvlil on nupud K korda suuremad (sama suurendus mis kirjal) */
   const kylili=window.matchMedia('(orientation:landscape) and (max-height:520px)').matches;
   /* „Muuda“ külili paremas külgribas; tööriistad alati kaardi vasakus servas üksteise all */
   const jrk=['fabSalvesta','fabPliiats','fabPluss','nupTagasiVota'];   /* alt üles; Kustukumm Pliiatsi kõrval; vahed võrdsed */
