@@ -7,11 +7,21 @@
 <meta name="theme-color" content="#4F5B62">
 <link rel="manifest" href="manifest.json">
 <script>
-/* tahvlil (lühem külg vähemalt 600 punkti) suurendatakse kirja ise ekraani järgi; telefonis jääb 100%. Paigutus on rem-ühikutes ja kasvab kaasa */
-(function(){ try{ var a=Math.max(window.innerWidth,window.innerHeight), b=Math.min(window.innerWidth,window.innerHeight);
+/* tahvlil suurendatakse kirja ise lehe laiuse järgi; telefonis jääb 100%. Paigutus on rem-ühikutes ja kasvab kaasa.
+   Arvutatakse uuesti iga kord, kui lehe laius muutub (täisekraan, pööramine, Chrome'i arvutivaade) – muidu jääks kord suur, kord väike.
+   Kõrgust ei kasutata, sest klaviatuur muudab seda. */
+function evakorKiri(){ try{
+  var de=document.documentElement, w=de.clientWidth||window.innerWidth; if(!w) return;
+  var sw=(window.screen&&screen.width)||w, sh=(window.screen&&screen.height)||w;
   var puude=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
-  var v=(b>=600 && puude)?Math.max(100,Math.min(250,Math.round(a/1152*100)))   /* 2304 punkti lai tahvel (Chrome arvutivaates) -> 200% */:100;
-  window.EVAKOR_KIRI=v; document.documentElement.style.fontSize=v+'%'; }catch(e){} })();
+  var tahvel=puude && Math.min(sw,sh)>=600;
+  var pysti=(screen.orientation&&screen.orientation.type)?/^portrait/.test(screen.orientation.type):(sh>sw);
+  var v=tahvel?Math.max(100,Math.min(250,Math.round(w/(pysti?720:1152)*100))):100;
+  if(v!==window.EVAKOR_KIRI){ window.EVAKOR_KIRI=v; de.style.fontSize=v+'%'; }
+}catch(e){} }
+evakorKiri();
+['resize','orientationchange','pageshow','load','DOMContentLoaded','fullscreenchange','webkitfullscreenchange'].forEach(function(n){ (n==='DOMContentLoaded'||n.indexOf('fullscreen')>=0?document:window).addEventListener(n,function(){ evakorKiri(); setTimeout(evakorKiri,300); }); });
+if(window.screen&&screen.orientation&&screen.orientation.addEventListener) screen.orientation.addEventListener('change',function(){ setTimeout(evakorKiri,300); });
 </script>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -26,6 +36,8 @@
 <script src="lib/skeemid.js"></script>
 <script>if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';</script>
 <style>
+  /* nupud ja väljad, millel oma kirjasuurust pole: brauseri vaikimisi 13,33px ei kasva tahvli suurendusega – seome rem-iga (100% juures sama suur) */
+  button,input,select,textarea{font-size:.8333rem;}
   :root{
     --sinine:#2D3134;
     --punane:#DD2E2D;
@@ -55,7 +67,7 @@
     border:3px solid var(--punane); border-radius:12px;
     background:#3A3F43; color:#fff; margin-bottom:18px; cursor:pointer;
   }
-  #maja{position:absolute; right:0; top:0; bottom:0; width:64px; height:100%; opacity:0; border:none; cursor:pointer;}
+  #maja{position:absolute; right:0; top:0; bottom:0; width:4rem; height:100%; opacity:0; border:none; cursor:pointer; font-size:1.15rem;}   /* kirjasuurus määrab avaneva majade loendi suuruse (kasvab tahvli suurendusega) */
   .majakast .tekst{flex:1; min-width:0; overflow-x:auto; white-space:nowrap; -webkit-overflow-scrolling:touch; scrollbar-width:none; touch-action:pan-x;}
   .majakast .tekst::-webkit-scrollbar{display:none;}
   .majakast .nool{flex-shrink:0; color:#DD2E2D;}
@@ -114,12 +126,12 @@
   #nupTagasiVota:disabled{opacity:.4; box-shadow:none;}
   header button.tagasi{font-size:1.8rem!important; line-height:1; padding:0 14px 5px!important; min-width:46px; min-height:40px;}
   #plaanVaade header button.tagasi{border:none; background:rgba(255,255,255,.2); color:#fff; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; font-size:1rem; flex-shrink:0;}
-  .lehed{display:flex; gap:8px; padding:10px 14px; flex-wrap:wrap; justify-content:center;}
-  .lehed button{padding:8px 14px; border:2px solid var(--sinine); background:#fff; color:var(--sinine); border-radius:10px; font-weight:600; cursor:pointer;}
+  .lehed{display:flex; gap:.5rem; padding:.625rem .875rem; flex-wrap:wrap; justify-content:center;}
+  .lehed button{padding:.5rem .875rem; border:2px solid var(--sinine); background:#fff; color:var(--sinine); border-radius:.625rem; font-weight:600; cursor:pointer;}
   .lehed button.aktiivne{background:var(--sinine); color:#fff;}
   .lehed button:active{background:var(--sinine); color:#fff;}
   .lehed.tyybid{padding-bottom:0;}
-  .lehed.tyybid button{min-width:130px; font-size:1rem;}
+  .lehed.tyybid button{min-width:8.125rem; font-size:1rem;}
   .lehed button.kustuta{border-color:var(--punane); color:var(--punane);}
   .lehed button.kustuta:active{background:var(--punane); color:#fff;}
   .lehed button.taasta{border-color:#1da747; color:#1da747;}
@@ -208,9 +220,9 @@
   #plaanPaneel{display:contents;}
   #skeemiRiba{display:none; align-items:center; justify-content:center; padding:0 14px 8px; color:var(--tume); font-size:.95rem;}
   #ribaLoend{display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center;}
-  .varviNupp{display:inline-flex; align-items:center; gap:6px; min-width:64px; justify-content:center; padding:8px 14px; border:2px solid #c4cfdc;
+  .varviNupp{display:inline-flex; align-items:center; gap:.375rem; min-width:4rem; justify-content:center; padding:.5rem .875rem; border:2px solid #c4cfdc;
     background:#fff; color:var(--tume); border-radius:22px; font-weight:700; font-size:1rem; cursor:pointer;}
-  .varviNupp .tapp{width:14px; height:14px; margin:0;}
+  .varviNupp .tapp{width:.875rem; height:.875rem; margin:0;}
   .varviNupp.punane.valitud{border-color:#DD2E2D; background:#fde8e8;}
   .varviNupp.kollane.valitud{border-color:#e0a800; background:#fff6d6;}
   .varviNupp.roheline.valitud{border-color:#1da747; background:#e3f6e9;}
@@ -320,10 +332,10 @@
   /* ---- skeemi import, majad, paigutamine ---- */
   .majaTegevus{text-align:right; margin:-4px auto 10px;}
   .majaTegevus button{border:none; background:none; color:var(--sinine); font-weight:700; font-size:.9rem; cursor:pointer; padding:4px 2px;}
-  .uusRida{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; padding:2px 14px 8px;}
-  .ikNupp{display:flex; align-items:center; gap:7px; background:#fff; border:2px solid var(--sinine); color:var(--sinine); border-radius:10px; padding:5px 10px 5px 6px; font-weight:700; font-size:.85rem; cursor:pointer;}
+  .uusRida{display:flex; gap:.5rem; justify-content:center; flex-wrap:wrap; padding:.125rem .875rem .5rem;}
+  .ikNupp{display:flex; align-items:center; gap:7px; background:#fff; border:2px solid var(--sinine); color:var(--sinine); border-radius:.625rem; padding:.3125rem .625rem .3125rem .375rem; font-weight:700; font-size:.85rem; cursor:pointer;}
   .ikNupp:disabled{opacity:.4; cursor:default;}
-  .ik .marki,.ikNupp .marki{width:28px!important; height:28px!important; border-radius:5px; box-shadow:0 0 0 1px #c9d5ea; display:block;}
+  .ik .marki,.ikNupp .marki{width:1.75rem!important; height:1.75rem!important; border-radius:5px; box-shadow:0 0 0 1px #c9d5ea; display:block;}
   .vKate{position:fixed; inset:0; background:rgba(10,30,60,.55); display:none; align-items:center; justify-content:center; z-index:70; padding:10px;}
   .vKast{background:#fff; border-radius:16px; width:min(94vw,440px); max-height:92vh; overflow:auto; padding:16px 18px; box-shadow:0 8px 30px rgba(0,0,0,.35); color:var(--tume);}
   .vKast.laiem{width:min(94vw,560px);}
@@ -576,7 +588,7 @@
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 17.12.2026-C</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 17.12.2026-D</div>
   </div>
 </div>
 
@@ -593,9 +605,9 @@
   <div class="uusRida" id="skeemiTegevused">
     <button type="button" class="ikNupp" onclick="avaSkeemiImport()"><span class="ik" id="ikImp"></span>Impordi<span class="lisa"> skeem</span></button>
     <button type="button" class="ikNupp" id="nupEksSkeem" onclick="ekspordiSkeem()"><span class="ik" id="ikEks"></span>Ekspordi<span class="lisa"> skeem</span></button>
-    <button type="button" class="ikNupp" id="nupKeera" onclick="kysiKeeramine()" title="Pööra selle korruse skeemi 90°"><span class="ik" style="font-size:22px;font-weight:900;color:#2D3134;display:inline-flex;align-items:center;justify-content:center">⟳</span>Pööra<span class="lisa"> skeemi</span></button>
+    <button type="button" class="ikNupp" id="nupKeera" onclick="kysiKeeramine()" title="Pööra selle korruse skeemi 90°"><span class="ik" style="font-size:1.375rem;font-weight:900;color:#2D3134;display:inline-flex;align-items:center;justify-content:center">⟳</span>Pööra<span class="lisa"> skeemi</span></button>
     <button type="button" class="ikNupp" id="nupPrindiSkeem" onclick="avaPrindiSkeem()"><span class="ik"><svg class="marki" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" fill="#fff"/><path d="M14 18V7h20v11" stroke="#2D3134" stroke-width="4" fill="none" stroke-linejoin="round"/><rect x="6" y="18" width="36" height="16" rx="3" stroke="#2D3134" stroke-width="4" fill="none"/><path d="M14 28h20v13H14z" stroke="#2D3134" stroke-width="4" fill="#fff" stroke-linejoin="round"/><circle cx="35" cy="24" r="2.2" fill="#2D3134"/></svg></span>Prindi<span class="lisa"> skeem</span></button>
-    <button type="button" class="ikNupp" id="nupKustutaSkeem" onclick="kustutaSkeemid()" title="Kustuta skeem" style="color:#c62828;border-color:#e57373"><span class="ik" style="font-size:20px;display:inline-flex;align-items:center;justify-content:center">🗑</span>Kustuta</button>
+    <button type="button" class="ikNupp" id="nupKustutaSkeem" onclick="kustutaSkeemid()" title="Kustuta skeem" style="color:#c62828;border-color:#e57373"><span class="ik" style="font-size:1.25rem;display:inline-flex;align-items:center;justify-content:center">🗑</span>Kustuta</button>
   </div>
   <div id="skeemiRiba"><span id="ribaLoend"></span></div>
   </div>
