@@ -6,8 +6,8 @@
   "id": "./",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
+  "display": "fullscreen",
+  "orientation": "any",
   "background_color": "#4F5B62",
   "theme_color": "#4F5B62",
   "icons": [
@@ -29,5 +29,9 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
   ]
 }
