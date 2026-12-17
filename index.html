@@ -588,7 +588,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 17.12.2026-F</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 17.12.2026-G</div>
   </div>
 </div>
 
@@ -4023,7 +4023,7 @@ function joonistaNooled(){
     const dx=tx-cx, dy=ty-cy, len=Math.hypot(dx,dy); if(len<r.width*0.6) return;
     const ux=dx/len, uy=dy/len, t=(r.width/2+1)/Math.max(Math.abs(ux),Math.abs(uy));
     const sx=cx+ux*t, sy=cy+uy*t, L=Math.max(3,r.width*0.35), B=L*0.45, lw=Math.max(0.8,r.width*0.07).toFixed(2);
-    const varv=ie.classList.contains('punane')?NOOLE_VARV.punane:ie.classList.contains('roheline')?NOOLE_VARV.roheline:'#DD2E2D';
+    const varv=NOOLE_VARV.punane;   /* eemale tõstetud märgi nool on alati punane (17.12.2026) */
     const bx=tx-ux*L, by=ty-uy*L;
     svg.insertAdjacentHTML('beforeend','<line x1="'+sx+'" y1="'+sy+'" x2="'+bx+'" y2="'+by+'" stroke="'+varv+'" stroke-width="'+lw+'" stroke-linecap="round"/>'
       +'<polygon points="'+tx+','+ty+' '+(bx-uy*B)+','+(by+ux*B)+' '+(bx+uy*B)+','+(by-ux*B)+'" fill="'+varv+'"/>');
