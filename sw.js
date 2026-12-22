@@ -1,6 +1,6 @@
 /* Evakor – võrguta töö (service worker)
    Uue versiooni avaldamisel muuda VERSIOON, siis uuendavad telefonid vahemälu. */
-const VERSIOON = 'evakor-2026-12-22c';
+const VERSIOON = 'evakor-2026-12-22d';
 /* suured skeemifailid eraldi vahemälus – ei kustu äpi uuendamisel; uus versioon = uus ?v= */
 const SUURED = 'evakor-suured';
 const FAILID = [
