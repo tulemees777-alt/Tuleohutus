@@ -1781,12 +1781,12 @@ try{ if(typeof LM13_YHISED!=='undefined' && !localStorage.getItem('rovalis_lm13_
   const u=LM13_YHISED.n1.find(y=>y.id==='lm13h1_13'); YHISED.LM13=YHISED.LM13||{}; const L=YHISED.LM13.n1=YHISED.LM13.n1||[];
   if(u && !L.some(z=>z.id===u.id || (z.t==='hn' && Math.abs(z.x-u.x)<0.02 && Math.abs(z.y-u.y)<0.03))) L.push(JSON.parse(JSON.stringify(u)));
   localStorage.setItem('rovalis_yhised_v1', JSON.stringify(YHISED)); localStorage.setItem('rovalis_lm13_ats_1210b','1'); } }catch(e){}
-/* RARA 22.12.2026: AB 6. korruse evakuatsiooninool Tarmo skeemilt kõigile – üks kord (olemasolevaid märke ei puutu) */
-try{ if(!localStorage.getItem('rovalis_rara_yh_1222')){
-  const U={"ta ja b korpus 6 korrus":[{"id":"ymxn5jsr4l6tn","t":"nool","x":0.30553,"y":0.55224,"s":90}]};
-  YHISED.RARA=YHISED.RARA||{};
-  for(const v in U){ const L=YHISED.RARA[v]=YHISED.RARA[v]||[]; U[v].forEach(y=>{ if(!L.some(z=>z.id===y.id)) L.push(JSON.parse(JSON.stringify(y))); }); }
-  localStorage.setItem('rovalis_yhised_v1', JSON.stringify(YHISED)); localStorage.setItem('rovalis_rara_yh_1222','1'); } }catch(e){}
+/* RARA 22.12.2026: AB 6. korruse juhuslik evakuatsiooninool (id ymxn5jsr4l6tn) ära – üks kord (Tarmo: pole vaja) */
+try{ if(!localStorage.getItem('rovalis_rara_yh_1222b')){
+  const K=(YHISED.RARA||{}); let n=0;
+  for(const v in K){ const L=K[v]||[]; for(let i=L.length-1;i>=0;i--){ if(L[i] && L[i].id==='ymxn5jsr4l6tn'){ L.splice(i,1); n++; } } if(!L.length) delete K[v]; }
+  if(n) localStorage.setItem('rovalis_yhised_v1', JSON.stringify(YHISED));
+  localStorage.setItem('rovalis_rara_yh_1222b','1'); } }catch(e){}
 let teisedNahtav=false;
 const IK_HN=document.querySelector('#fabHn img').getAttribute('src');
 const NOOLE_TEE='M30 214 H330 V96 L530 280 L330 464 V346 H30 Z';
