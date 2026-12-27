@@ -3300,11 +3300,11 @@ function avaQrSidumine(t){
   let v=document.getElementById('qrSiduVaade');
   if(!v){
     v=document.createElement('div'); v.id='qrSiduVaade';
-    v.innerHTML='<div class="qrPais"><button class="qrTagasi" onclick="qrSiduLoobu()">‹</button><div><b>Uus kleeps – vali vahend</b><small id="qrSiduMaja"></small></div></div>'
-      +'<div class="qrSisu"><div class="qrTeade"><b>Skannisid tühja Evakori kleepsu.</b><br>Vali vahend, mille peale sa selle kleepisid. Edaspidi avab see kleeps äpis selle vahendi.</div>'
+    v.innerHTML='<div class="qrPais"><button class="qrTagasi" onclick="qrSiduLoobu()">‹</button><div><b>Uus QR-kood</b><small id="qrSiduMaja"></small></div></div>'
+      +'<div class="qrSisu"><div class="qrTeade"><b>Skannisid tühja Evakori kleepsu.</b><br>Vali, mille peale sa selle kleepisid. Edaspidi avab see kleeps äpis selle ukse või kustuti.</div>'
       +'<input id="qrOtsi" class="qrOtsi" placeholder="Otsi tähise järgi" oninput="qrSidu&&(qrSidu.otsing=this.value,qrJoonistaNimekiri())">'
       +'<div class="qrTabid" id="qrTabid"></div><div id="qrRead"></div>'
-      +'<div class="qrUus" id="qrUus"><b>Vahendit pole nimekirjas – lisa uus</b><div class="qrUusRida"><input id="qrUusKood" placeholder="Uus tähis"><input id="qrUusKorrus" placeholder="Korrus"><button onclick="qrLisaUus()">Lisa ja seo</button></div></div>'
+      +'<div class="qrUus" id="qrUus"><b>Pole nimekirjas – lisa uus</b><div class="qrUusRida"><input id="qrUusKood" placeholder="Uus tähis"><input id="qrUusKorrus" placeholder="Korrus"><button onclick="qrLisaUus()">Lisa ja seo</button></div></div>'
       +'<button class="qrLoobu" onclick="qrSiduLoobu()">Loobu</button></div>';
     document.body.appendChild(v);
   }
@@ -3347,7 +3347,7 @@ function qrSiduLoobu(){ qrSidu=null; qrRibaPeida(); const v=document.getElementB
 async function qrLisaUus(){
   if(!qrSidu) return;
   const kood=document.getElementById('qrUusKood').value.trim(), korrus=document.getElementById('qrUusKorrus').value.trim()||qrSidu.korrus;
-  if(!kood){ teade('Kirjuta uue vahendi tähis'); return; }
+  if(!kood){ teade('Kirjuta uus tähis'); return; }
   const m=qrSidu.maja, norm=s=>String(s).toUpperCase().replace(/\s+/g,'');
   if(leiaSeade(m,kood) || ['tk','ttv','uks'].some(ty=>((andmed[m]||{})[ty]||[]).some(x=>norm(x.kood)===norm(kood)))){ teade('Tähis '+kood+' on juba nimekirjas – otsi see üles'); return; }
   const ty=['uks','tk','ttv'].sort((a,b)=>((andmed[m][b]||[]).length-(andmed[m][a]||[]).length))[0];
@@ -3373,9 +3373,9 @@ function qrRibaKood(){ return (skeemiValitud && leiaSeade(qrSidu.maja,skeemiVali
 function qrRibaUuenda(){
   const r=document.getElementById('qrSiduRiba'); if(!r||!qrSidu) return;
   const k=qrRibaKood(), l=leiaSeade(qrSidu.maja,k), on=l&&l.s.qr;
-  r.querySelector('.qrRibaTekst').innerHTML='Uus kleeps · valitud <b></b>. Kui see on õige, seo siit; teise valimiseks vajuta skeemil selle märgile.';
+  r.querySelector('.qrRibaTekst').innerHTML='Uus QR-kood · valitud <b></b>. Kui see on õige, seo siit; teise valimiseks vajuta skeemil selle märgile.';
   r.querySelector('.qrRibaTekst b').textContent=k;
-  r.querySelector('.qrRibaSeo').textContent=(on?'Asenda kleeps · ':'Seo selle vahendiga · ')+k;
+  r.querySelector('.qrRibaSeo').textContent=(on?'Asenda kleeps · ':'Seo sellega · ')+k;
 }
 function qrRibaPeida(){ const r=document.getElementById('qrSiduRiba'); if(r) r.style.display='none'; }
 function qrRibaTagasi(){ if(!qrSidu) return; sulgePlaan(); }
