@@ -135,6 +135,23 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
   .lehed button.kustuta{border-color:var(--punane); color:var(--punane);}
   .lehed button.kustuta:active{background:var(--punane); color:#fff;}
   .lehed button.taasta{border-color:#1da747; color:#1da747;}
+  /* tühjad QR-kleepsud */
+  #qrSiduVaade{position:fixed; inset:0; background:#4f5b66; display:none; flex-direction:column; z-index:15; color:#fff; overflow:hidden;}
+  #qrSiduVaade .qrPais{background:#2D3134; padding:12px 16px; display:flex; gap:14px; align-items:center; font-size:1.2rem;} #qrSiduVaade .qrPais small{display:block; font-size:.8rem; opacity:.75; font-weight:400;}
+  #qrSiduVaade .qrTagasi{background:#454c53; color:#fff; border:0; border-radius:8px; padding:8px 16px; font-size:1.3rem; cursor:pointer;}
+  #qrSiduVaade .qrSisu{flex:1; overflow:auto; padding:16px; max-width:900px; width:100%; margin:0 auto; box-sizing:border-box;}
+  .qrTeade{background:#e8f5e9; color:#14532d; border:2px solid #22a745; border-radius:12px; padding:12px 16px; margin-bottom:14px; font-size:1rem;}
+  .qrOtsi{width:100%; box-sizing:border-box; border:0; border-radius:10px; padding:13px 15px; font-size:1.05rem; margin-bottom:12px;}
+  .qrTabid{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;} .qrTab{background:#fff; color:#222; border:2px solid #cbd5e1; border-radius:10px; padding:10px 14px; font-size:1rem; font-weight:700; cursor:pointer;} .qrTab small{font-weight:400; color:#64748b; margin-left:6px;}
+  .qrTab.valitud{background:#1f2937; color:#fff; border-color:#1f2937;} .qrTab.valitud small{color:#cbd5e1;}
+  .qrRida{background:#fff; color:#111; border-radius:10px; padding:10px 12px; margin-bottom:8px; display:flex; align-items:center; gap:10px; font-size:1.05rem; flex-wrap:wrap;} .qrRida b{min-width:7.5em;} .qrRida.seotud{background:#cfd6dd;}
+  .qrLiik{color:#475569; font-size:.9rem; flex:1; min-width:6em;} .qrRida button{border-radius:8px; padding:10px 14px; font-weight:700; font-size:.95rem; cursor:pointer;}
+  .qrSkeem{background:#fff; color:#1f2937; border:2px solid #94a3b8;} .qrSkeem:disabled{opacity:.45;} .qrSeo{background:#22a745; color:#fff; border:2px solid #22a745; min-width:5em;} .qrRida.seotud .qrSeo{background:#fff; color:#1f2937; border-color:#1f2937;}
+  .qrTyhi{padding:14px; opacity:.85;} .qrUus{background:#fff; color:#14532d; border:2px dashed #22a745; border-radius:10px; padding:12px; margin-top:14px;} .qrUusRida{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;} .qrUusRida input{flex:1; min-width:7em; padding:10px; border:1px solid #94a3b8; border-radius:8px; font-size:1rem;} .qrUusRida button{background:#22a745; color:#fff; border:0; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer;}
+  .qrLoobu{width:100%; margin:14px 0 30px; padding:14px; border:0; border-radius:10px; background:#fff; color:#111; font-weight:700; font-size:1.05rem; cursor:pointer;}
+  #qrSiduRiba{position:absolute; left:0; right:0; bottom:0; z-index:40; background:rgba(43,48,53,.97); padding:12px 16px 14px; color:#fff; box-shadow:0 -4px 16px rgba(0,0,0,.35); display:none;}
+  .qrRibaTekst{font-size:.95rem; margin-bottom:8px;} .qrRibaNupud{display:flex; gap:10px;} .qrRibaNupud button{border:0; border-radius:10px; padding:14px; font-size:1.05rem; font-weight:700; cursor:pointer;} .qrRibaTagasi{flex:1; background:#fff; color:#111;} .qrRibaSeo{flex:1.4; background:#22a745; color:#fff;}
+  .qrKast{margin:14px 0 12px; background:#eef6ff; border:2px solid #2563eb; border-radius:12px; padding:12px 14px; color:#0f172a;} .qrKast .qrOlek{font-size:.9rem; color:#475569; margin:4px 0 10px;} .qrKastNupud{display:flex; gap:10px;} .qrKastNupud button{flex:1; border-radius:10px; padding:12px; font-size:1rem; font-weight:700; cursor:pointer;} .qrSeoNupp{background:#2563eb; color:#fff; border:2px solid #2563eb;} .qrEemaldaNupp{background:#fff; color:#991b1b; border:2px solid #dc2626;}
   #kysiKate{position:fixed; inset:0; background:rgba(10,30,60,.55); display:none; align-items:center; justify-content:center; z-index:90;}
   #kysiKate .kinnitusNupud{flex-direction:column;}
   #kysiKate .kinnitusNupud .ohtlik{background:#fff; color:var(--punane); border:2px solid var(--punane);}   /* kustutamine ei ole kunagi esile tõstetud */
@@ -587,7 +604,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 28.12.2026-A</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 28.12.2026-B</div>
   </div>
 </div>
 
@@ -681,6 +698,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
     <textarea id="vMarkus" placeholder="Kirjelda puudust"></textarea>
     <div class="fotoRida" id="fotoRida"></div>
     <button class="skeemiNupp" id="nupSkeem" onclick="naitaSkeemil()">Näita skeemil</button>
+    <div class="qrKast" id="qrKast" style="display:none"><b>QR-kleeps</b><div class="qrOlek"></div><div class="qrKastNupud"><button type="button" class="qrSeoNupp" onclick="qrSkanniKaardilt()"></button><button type="button" class="qrEemaldaNupp" onclick="qrEemalda()">Eemalda kleeps</button></div></div>
     <button type="button" class="tyhjendaNupp" onclick="tyhjendaKuupaevad()">↺ Tühjenda kuupäevad…</button>
     <button type="button" class="kustutaSeadeNupp" id="nupKustuta" onclick="vormKustutaVoiTaasta()">🗑 Kustuta</button>
     <button type="button" class="kustutaSeadeNupp" id="nupKustutaLoplikult" style="display:none" onclick="vormKustutaLoplikult()">🗑 Kustuta lõplikult</button>
@@ -1086,7 +1104,7 @@ function avaVorm(kood){
   document.getElementById('lKontroll').style.display=naitaKontroll?'block':'none';
   document.getElementById('rKontroll').style.display=naitaKontroll?'flex':'none';
   if(naitaKontroll) document.getElementById('lKontroll').textContent=T.kontrollSilt;
-  uuendaSkeemiNupp();
+  uuendaSkeemiNupp(); qrKastUuenda();
   document.getElementById('vVaatlus').classList.remove('automaatne');
   document.getElementById('vVaatlusMarge').style.display='none';
   /* olek: kui vaatlus pole sellest kvartalist, alustatakse olekut ja märkust tühjalt (vana jääb alles, kui midagi ei muudeta) */
@@ -1458,6 +1476,7 @@ function sulgePlaan(){
   pv.style.display='none'; pv.style.zIndex='';
   skeemiValitud=null; filtriVarv=null;
   document.getElementById('siltInfo').style.display='none';
+  qrPlaanSuletud();
 }
 /* ---- seadmete olek skeemil (värvilised sildid) ---- */
 let skeemiValitud=null, filtriVarv=null, skeemiKihtOlemas=false;
@@ -2045,6 +2064,7 @@ function margiValitud(kood){
   joonistaValikuRaam();
 }
 function avaSkeemiltKaart(kood){
+  if(qrSidu){ qrSidu=null; qrRibaPeida(); }
   const m=valitudMaja(), l=leiaSeade(m,kood);
   if(!l) return;
   /* jäta skeemi seis meelde: pärast Salvesta / Loobu tagasi samale korrusele ja samasse kohta */
@@ -2624,6 +2644,9 @@ async function eksport(){
         if(ridu>1) rida.height=15*ridu+3;
       }
     }
+    /* QR-kleepsu tunnus veerus F (prindialast väljas), et seosed liiguksid teise seadmesse kaasa */
+    if(list.some(s=>s.qr)){ ws.getColumn(6).width=14; const h=p.getCell(6); h.value='QR-tunnus'; h.font={name:'Aptos',size:11,bold:true,color:{argb:'FFFFFFFF'}}; h.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF7F7F7F'}};
+      list.forEach((s,i)=>{ if(s.qr){ const c=ws.getRow(6+i).getCell(6); c.value=s.qr; c.font={name:'Consolas',size:10,color:{argb:'FF595959'}}; } }); }
     ws.autoFilter='A5:E5';
     ws.pageSetup.printArea='A1:E'+(5+Math.max(read.length,1));   /* prindi ainult täidetud read */
   });
@@ -2669,7 +2692,7 @@ function eksportVana(){
 
 /* ---- IMPORT ---- */
 /* tabeli import: küsib enne kinnitust; fotod ja lisaandmed (korrus, liik, evakuatsioon, info) jäävad sama tähisega ridadel alles */
-const LISAVALJAD=['korrus','liik','evak','info'];
+const LISAVALJAD=['korrus','liik','evak','info','qr','qrVanad','qrAeg'];
 function sailitaLisad(vana, uus){
   const m=new Map((vana||[]).map(s=>[s.kood,s]));
   (uus||[]).forEach(s=>{ const v=m.get(s.kood); if(!v) return;
@@ -2858,6 +2881,8 @@ function readListiks(read, uks){
     if(!/^(tk|ttv|ttu|teu|e)[\s.\-]?\d/i.test(kood) && !/^[0-9]{2,4}[0-9a-z]*-[a-z]{2,3}-?\d+\*?$/i.test(kood) && !/^pv-\d/i.test(kood)) return; /* jäta vahele jalus, maja nimi jm */
     if(uks) out.push({kood:kood, tulekindlus:String(r[1]==null?'':r[1]).trim(), hooldus:kuupIso(r[2]), kontroll:'', vaatlus:kuupIso(r[3]), markus:String(r[4]==null?'':r[4]).trim()});
     else out.push({kood:kood, hooldus:kuupIso(r[1]), kontroll:kuupIso(r[2]), vaatlus:kuupIso(r[3]), markus:String(r[4]==null?'':r[4]).trim()});
+    /* veerg F: QR-kleepsu tunnus (kui on) */
+    const qrF=String(r[5]==null?'':r[5]).trim().toLowerCase(); if(/^[a-z0-9]{8}$/.test(qrF)) out[out.length-1].qr=qrF;
   });
   return out;
 }
@@ -2993,6 +3018,7 @@ async function lylitaLamp(){
   }catch(e){ lampSees=false; teade('Taskulampi ei saa selles telefonis sisse lülitada'); }
 }
 async function skanneeri(){
+  if(!qrOotelLipp) qrOotel=null; qrOotelLipp=false;
   if(!koodiLugeja() && typeof jsQR==='undefined'){
     teade('Skänner ei leia lugemisteeki – ava äpp korra internetiga');
     return;
@@ -3171,7 +3197,223 @@ function uuendaVormiVarvid(){
   const el=document.getElementById(id);
   if(el){ el.addEventListener('input',()=>uuendaVormiVarvid()); el.addEventListener('change',()=>uuendaVormiVarvid()); }
 });
+/* ======================================================================
+   TÜHJAD QR-KLEEPSUD (28.12.2026) – ainult majades QR_TYHI_MAJAD
+   Kleepsul on ainult juhuslik tunnus „EVK-xxxxxxxx“; seos tunnus → vahend on AINULT seadme andmetes
+   (väli qr; asendatud tunnused qrVanad). Vanad sildid („VJ 106-VU-1“) töötavad edasi.
+   ====================================================================== */
+const QR_TYHI_MAJAD=['VJ'], QR_EES='EVK-', QR_TAHED='abcdefghjkmnpqrstuvwxyz23456789';
+let qrSidu=null, qrOotel=null, qrOotelLipp=false;
+function qrTunnusKoodist(t){ const r=String(t||'').trim().match(/^EVK-([a-z0-9]{8})$/i); return r?r[1].toLowerCase():null; }
+function qrKoikTunnused(){ const S=new Set(); for(const m in andmed) ['tk','ttv','uks'].forEach(ty=>((andmed[m]||{})[ty]||[]).forEach(s=>{ if(s.qr) S.add(s.qr); (s.qrVanad||[]).forEach(x=>S.add(x)); })); return S; }
+function qrUusTunnus(keelatud){ for(;;){ const a=new Uint32Array(8); crypto.getRandomValues(a); const t=[...a].map(x=>QR_TAHED[x%QR_TAHED.length]).join(''); if(!keelatud||!keelatud.has(t)) return t; } }
+function qrLeia(tunnus){
+  let vana=null;
+  for(const m in andmed) for(const ty of ['tk','ttv','uks']) for(const s of ((andmed[m]||{})[ty]||[])){
+    if(s.qr===tunnus) return {m,ty,s,vana:false};
+    if((s.qrVanad||[]).indexOf(tunnus)>-1) vana={m,ty,s,vana:true};
+  }
+  return vana;
+}
+function qrAvaVahend(m,ty,kood,skannitud){
+  const sel=document.getElementById('maja');
+  if(sel.value!==m){ sel.value=m; sel.dispatchEvent(new Event('change')); }
+  aktiivneTyyp=ty; avaKustutid(ty); avaVorm(kood); if(skannitud) taidaSkaneerimisel();
+}
+/* skannitud EVK-kood: seotud → ava vahend; kaardilt alustatud sidumine → seo; tundmatu → küsi, millega siduda */
+async function qrSkannitud(t){
+  if(qrOotel){ const o=qrOotel; qrOotel=null; await qrSeo(t,o.m,o.ty,o.kood,true); return; }
+  const l=qrLeia(t);
+  if(l && !l.vana){ qrAvaVahend(l.m,l.ty,l.s.kood,true); teade('Leitud: '+l.s.kood+' ('+l.m+')'); return; }
+  if(l && l.vana){
+    const v=await kysi('See kleeps on asendatud', 'Kleeps kuulus vahendile '+l.s.kood+' ('+l.m+'), aga selle asemele on seotud uus kleeps.', [{tekst:'Ava '+l.s.kood, klass:'peamine', vaartus:1},{tekst:'Loobu', klass:'tavaline', vaartus:null}]);
+    if(v) qrAvaVahend(l.m,l.ty,l.s.kood,false);
+    return;
+  }
+  avaQrSidumine(t);
+}
+/* seo tunnus vahendiga (küsib üle, kui vahendil on juba kleeps või tunnus kuulub teisele vahendile) */
+async function qrSeo(t,m,ty,kood,kaardilt){
+  const s=((andmed[m]||{})[ty]||[]).find(x=>x.kood===kood);
+  if(!s){ teade('Vahendit '+kood+' ei leitud'); return false; }
+  if(s.qr===t){ teade('See kleeps on juba seotud: '+kood); return true; }
+  const teine=qrLeia(t);
+  if(teine && !teine.vana && teine.s!==s){
+    const v=await kysi('Kleeps on juba kasutusel', 'See kleeps on seotud vahendiga '+teine.s.kood+' ('+teine.m+'). Kas tõstan selle ümber vahendile '+kood+'?', [{tekst:'Tõsta ümber', klass:'peamine', vaartus:1},{tekst:'Loobu', klass:'tavaline', vaartus:null}]);
+    if(!v) return false;
+    delete teine.s.qr; delete teine.s.qrAeg;   /* kleeps läheb teisele vahendile – vana juurde ajalukku ei jää */
+  }
+  if(s.qr){
+    const v=await kysi('Kas asendan vana kleepsu uuega?', 'Vahendil '+kood+' on juba kleeps. Vana kleeps ei ava seda vahendit enam.', [{tekst:'Asenda', klass:'peamine', vaartus:1},{tekst:'Loobu', klass:'tavaline', vaartus:null}]);
+    if(!v) return false;
+    (s.qrVanad=s.qrVanad||[]).push(s.qr);
+  }
+  if(s.qrVanad) s.qrVanad=s.qrVanad.filter(x=>x!==t);
+  s.qr=t; s.qrAeg=tanaIso();
+  salvestaAndmed();
+  const oliSidu=qrSidu; qrSidu=null; qrRibaPeida();
+  const v=document.getElementById('qrSiduVaade'); if(v) v.style.display='none';
+  if(oliSidu && document.getElementById('plaanVaade').style.display!=='none' && document.getElementById('plaanVaade').style.display!=='') sulgePlaan();
+  if(kaardilt && aktiivneKood===kood && document.getElementById('vormVaade').style.display==='flex') qrKastUuenda();
+  else qrAvaVahend(m,ty,kood,false);
+  teade('Kleeps seotud: '+kood);
+  return true;
+}
+async function qrEemalda(){
+  const m=valitudMaja(), s=((andmed[m]||{})[aktiivneTyyp]||[]).find(x=>x.kood===aktiivneKood);
+  if(!s||!s.qr) return;
+  const v=await kysi('Kas eemaldan kleepsu seose?', 'Kleeps ei ava enam vahendit '+s.kood+'. Vahendi andmed jäävad alles.', [{tekst:'Eemalda', klass:'ohtlik', vaartus:1},{tekst:'Loobu', klass:'tavaline', vaartus:null}]);
+  if(!v) return;
+  (s.qrVanad=s.qrVanad||[]).push(s.qr); delete s.qr; delete s.qrAeg; salvestaAndmed(); qrKastUuenda();
+}
+function qrSkanniKaardilt(){
+  const m=valitudMaja(); if(!aktiivneKood) return;
+  qrOotel={m, ty:aktiivneTyyp, kood:aktiivneKood}; qrOotelLipp=true;
+  skanneeri();
+}
+/* kaardi kast „QR-kleeps“ */
+function qrKastUuenda(){
+  const k=document.getElementById('qrKast'); if(!k) return;
+  const m=valitudMaja();
+  if(QR_TYHI_MAJAD.indexOf(m)<0){ k.style.display='none'; return; }
+  const s=((andmed[m]||{})[aktiivneTyyp]||[]).find(x=>x.kood===aktiivneKood);
+  if(!s){ k.style.display='none'; return; }
+  k.style.display='block';
+  const vanu=(s.qrVanad||[]).length;
+  k.querySelector('.qrOlek').textContent=s.qr?('Kleeps on seotud'+(s.qrAeg?' · '+kpEst(s.qrAeg):'')+(vanu?' · varem asendatud '+vanu:'')):('Sellel vahendil kleepsu veel ei ole.'+(vanu?' Varem eemaldatud: '+vanu+'.':''));
+  k.querySelector('.qrSeoNupp').textContent=s.qr?'Vaheta kleeps (skanni uus)':'＋ Seo uus kleeps (skanni)';
+  k.querySelector('.qrEemaldaNupp').style.display=s.qr?'':'none';
+}
+/* ---- sidumise aken: vahendid korruste kaupa ---- */
+function qrKorrus(m,s){
+  if(s.korrus) return String(s.korrus);
+  const as=seadmeAsukoht(m,s.kood); return as?String(as.korrus):'–';
+}
+function qrKorruseNimi(k){ return /^-?\d+[a-z]?$/i.test(k)?(k+(/^-?\d+$/.test(k)&&!k.startsWith('-')?'. korrus':' korrus')):k; }
+function qrKorruseJarjekord(a,b){ const n=x=>{ const r=String(x).match(/^(-?\d+)(.*)$/); return r?[+r[1],r[2]]:[9999,String(x)]; }; const A=n(a),B=n(b); return A[0]-B[0]||String(A[1]).localeCompare(String(B[1])); }
+function avaQrSidumine(t){
+  let m=valitudMaja();
+  if(QR_TYHI_MAJAD.indexOf(m)<0){ m=QR_TYHI_MAJAD[0]; const sel=document.getElementById('maja'); if(sel.value!==m){ sel.value=m; sel.dispatchEvent(new Event('change')); } }
+  if(!andmed[m]){ teade('Maja '+m+' andmeid ei leitud'); return; }
+  let viimane=''; try{ viimane=localStorage.getItem('rovalis_qr_korrus_'+m)||''; }catch(e){}
+  qrSidu={tunnus:t, maja:m, korrus:viimane, otsing:'', skeemil:false};
+  let v=document.getElementById('qrSiduVaade');
+  if(!v){
+    v=document.createElement('div'); v.id='qrSiduVaade';
+    v.innerHTML='<div class="qrPais"><button class="qrTagasi" onclick="qrSiduLoobu()">‹</button><div><b>Uus kleeps – vali vahend</b><small id="qrSiduMaja"></small></div></div>'
+      +'<div class="qrSisu"><div class="qrTeade"><b>Skannisid tühja Evakori kleepsu.</b><br>Vali vahend, mille peale sa selle kleepisid. Edaspidi avab see kleeps äpis selle vahendi.</div>'
+      +'<input id="qrOtsi" class="qrOtsi" placeholder="Otsi tähise järgi" oninput="qrSidu&&(qrSidu.otsing=this.value,qrJoonistaNimekiri())">'
+      +'<div class="qrTabid" id="qrTabid"></div><div id="qrRead"></div>'
+      +'<div class="qrUus" id="qrUus"><b>Vahendit pole nimekirjas – lisa uus</b><div class="qrUusRida"><input id="qrUusKood" placeholder="Uus tähis"><input id="qrUusKorrus" placeholder="Korrus"><button onclick="qrLisaUus()">Lisa ja seo</button></div></div>'
+      +'<button class="qrLoobu" onclick="qrSiduLoobu()">Loobu</button></div>';
+    document.body.appendChild(v);
+  }
+  document.getElementById('qrSiduMaja').textContent=(majad[m]&&majad[m].nimi)||m;
+  document.getElementById('qrOtsi').value=''; document.getElementById('qrUusKood').value=''; document.getElementById('qrUusKorrus').value='';
+  v.style.display='flex';
+  qrJoonistaNimekiri();
+}
+function qrSiduVahendid(){
+  const m=qrSidu.maja, out=[];
+  ['uks','tk','ttv'].forEach(ty=>((andmed[m]||{})[ty]||[]).forEach(s=>{ if(!s.kustutatud) out.push({ty,s,k:qrKorrus(m,s)}); }));
+  return out;
+}
+function qrJoonistaNimekiri(){
+  if(!qrSidu) return;
+  const L=qrSiduVahendid(), korrused=[...new Set(L.map(x=>x.k))].sort(qrKorruseJarjekord);
+  if(korrused.indexOf(qrSidu.korrus)<0) qrSidu.korrus=korrused[0]||'';
+  const ot=(qrSidu.otsing||'').trim().toUpperCase().replace(/\s+/g,'');
+  const tabid=document.getElementById('qrTabid'); tabid.innerHTML='';
+  korrused.forEach(k=>{ const b=document.createElement('button'); b.className='qrTab'+(k===qrSidu.korrus&&!ot?' valitud':'');
+    b.innerHTML='<span></span><small></small>'; b.querySelector('span').textContent=qrKorruseNimi(k); b.querySelector('small').textContent=L.filter(x=>x.k===k).length;
+    b.onclick=()=>{ qrSidu.korrus=k; qrSidu.otsing=''; document.getElementById('qrOtsi').value=''; try{ localStorage.setItem('rovalis_qr_korrus_'+qrSidu.maja,k); }catch(e){} qrJoonistaNimekiri(); };
+    tabid.appendChild(b); });
+  const read=document.getElementById('qrRead'); read.innerHTML='';
+  const naita=L.filter(x=>ot?String(x.s.kood).toUpperCase().replace(/\s+/g,'').indexOf(ot)>-1:x.k===qrSidu.korrus);
+  const LYH={'Evakuatsiooniuks':'EVU','Tuletõkkeuks':'TTU','Tuletõkke- ja evakuatsiooniuks':'TTU + EVU','Tuletõkkekardin':'Kardin'};
+  if(!naita.length){ const t=document.createElement('div'); t.className='qrTyhi'; t.textContent=ot?'Sellise tähisega vahendit ei leitud.':'Sellel korrusel vahendeid ei ole.'; read.appendChild(t); }
+  naita.slice(0,300).forEach(x=>{
+    const r=document.createElement('div'); r.className='qrRida'+(x.s.qr?' seotud':'');
+    const b=document.createElement('b'); b.textContent=x.s.kood;
+    const li=document.createElement('span'); li.className='qrLiik';
+    li.textContent=(x.ty==='uks'?(LYH[x.s.liik]||x.s.liik||'Uks'):(x.ty==='tk'?'Tulekustuti':'Voolik'))+(x.s.tulekindlus&&x.s.tulekindlus!=='-'?' · '+x.s.tulekindlus:'')+(ot?' · '+qrKorruseNimi(x.k):'')+(x.s.qr?' · kleeps juba olemas':'');
+    const sk=document.createElement('button'); sk.className='qrSkeem'; sk.textContent='Näita skeemil'; sk.onclick=()=>qrNaitaSkeemil(x.ty,x.s.kood);
+    if(!seadmeAsukoht(qrSidu.maja,x.s.kood)){ sk.disabled=true; sk.textContent='Pole skeemil'; }
+    const se=document.createElement('button'); se.className='qrSeo'; se.textContent=x.s.qr?'Asenda':'Seo'; se.onclick=()=>qrSeo(qrSidu.tunnus,qrSidu.maja,x.ty,x.s.kood,false);
+    r.append(b,li,sk,se); read.appendChild(r);
+  });
+}
+function qrSiduLoobu(){ qrSidu=null; qrRibaPeida(); const v=document.getElementById('qrSiduVaade'); if(v) v.style.display='none'; }
+async function qrLisaUus(){
+  if(!qrSidu) return;
+  const kood=document.getElementById('qrUusKood').value.trim(), korrus=document.getElementById('qrUusKorrus').value.trim()||qrSidu.korrus;
+  if(!kood){ teade('Kirjuta uue vahendi tähis'); return; }
+  const m=qrSidu.maja, norm=s=>String(s).toUpperCase().replace(/\s+/g,'');
+  if(leiaSeade(m,kood) || ['tk','ttv','uks'].some(ty=>((andmed[m]||{})[ty]||[]).some(x=>norm(x.kood)===norm(kood)))){ teade('Tähis '+kood+' on juba nimekirjas – otsi see üles'); return; }
+  const ty=['uks','tk','ttv'].sort((a,b)=>((andmed[m][b]||[]).length-(andmed[m][a]||[]).length))[0];
+  const uus={kood, hooldus:'', kontroll:'', vaatlus:'', markus:''}; if(ty==='uks'){ uus.tulekindlus=''; uus.korrus=korrus==='–'?'':korrus; uus.liik=''; }
+  (andmed[m][ty]=andmed[m][ty]||[]).push(uus);
+  await qrSeo(qrSidu.tunnus,m,ty,kood,false);
+}
+/* sidumise ajal skeemile: all riba „Tagasi nimekirja“ / „Seo selle vahendiga“ */
+function qrNaitaSkeemil(ty,kood){
+  if(!qrSidu) return;
+  if(!seadmeAsukoht(qrSidu.maja,kood)){ teade(kood+' ei ole skeemil'); return; }
+  aktiivneTyyp=ty; aktiivneKood=kood; qrSidu.skeemil=true; qrSidu.skeemiKood=kood;
+  document.getElementById('qrSiduVaade').style.display='none';
+  naitaSkeemil();
+  let r=document.getElementById('qrSiduRiba');
+  if(!r){ r=document.createElement('div'); r.id='qrSiduRiba';
+    r.innerHTML='<div class="qrRibaTekst"></div><div class="qrRibaNupud"><button class="qrRibaTagasi" onclick="qrRibaTagasi()">‹ Tagasi nimekirja</button><button class="qrRibaSeo" onclick="qrRibaSeo()"></button></div>';
+    document.getElementById('plaanVaade').appendChild(r); }
+  r.style.display='block'; qrRibaUuenda();
+  clearInterval(qrSidu.taimer); const mina=qrSidu; mina.taimer=setInterval(()=>{ if(qrSidu!==mina||!mina.skeemil){ clearInterval(mina.taimer); return; } qrRibaUuenda(); },300);
+}
+function qrRibaKood(){ return (skeemiValitud && leiaSeade(qrSidu.maja,skeemiValitud))?skeemiValitud:qrSidu.skeemiKood; }
+function qrRibaUuenda(){
+  const r=document.getElementById('qrSiduRiba'); if(!r||!qrSidu) return;
+  const k=qrRibaKood(), l=leiaSeade(qrSidu.maja,k), on=l&&l.s.qr;
+  r.querySelector('.qrRibaTekst').innerHTML='Uus kleeps · valitud <b></b>. Kui see on õige, seo siit; teise valimiseks vajuta skeemil selle märgile.';
+  r.querySelector('.qrRibaTekst b').textContent=k;
+  r.querySelector('.qrRibaSeo').textContent=(on?'Asenda kleeps · ':'Seo selle vahendiga · ')+k;
+}
+function qrRibaPeida(){ const r=document.getElementById('qrSiduRiba'); if(r) r.style.display='none'; }
+function qrRibaTagasi(){ if(!qrSidu) return; sulgePlaan(); }
+function qrRibaSeo(){ if(!qrSidu) return; const k=qrRibaKood(), l=leiaSeade(qrSidu.maja,k); if(l) qrSeo(qrSidu.tunnus,qrSidu.maja,l.ty,k,false); }
+/* skeem suleti sidumise ajal (ülemine nool või „Tagasi nimekirja“) → tagasi nimekirja */
+function qrPlaanSuletud(){
+  if(!qrSidu||!qrSidu.skeemil) return;
+  qrSidu.skeemil=false; clearInterval(qrSidu.taimer); qrRibaPeida();
+  const v=document.getElementById('qrSiduVaade'); if(v){ v.style.display='flex'; qrJoonistaNimekiri(); }
+}
+/* tühjade kleepsude leht: 44 kleepsu A4-l, kleepsul ainult QR ja „EVAKOR OÜ“ */
+function prindiTyhjadQR(lehti){
+  if(typeof QRCode==='undefined'){ teade('QR-siltide tegemine vajab internetiühendust'); return; }
+  const keelatud=qrKoikTunnused(), peit=document.createElement('div'); peit.style.display='none'; document.body.appendChild(peit);
+  const pildid=[];
+  for(let i=0;i<44*lehti;i++){
+    const t=qrUusTunnus(keelatud); keelatud.add(t);
+    const d=document.createElement('div'); peit.appendChild(d);
+    new QRCode(d,{text:QR_EES+t, width:160, height:160, correctLevel:QRCode.CorrectLevel.M});
+    const c=d.querySelector('canvas'); pildid.push(c?c.toDataURL('image/png'):'');
+  }
+  peit.remove();
+  let html='<html><head><meta charset="utf-8"><title>Tühjad QR-kleepsud – EVAKOR</title><style>'
+    +'@page{size:A4;margin:15mm 0 10mm 17.2mm;} body{font-family:Arial;margin:0;} '
+    +'.grid{display:grid;grid-template-columns:repeat(4,47.5mm);row-gap:9.9mm;} '
+    +'.silt{display:flex;align-items:center;gap:4.3mm;page-break-inside:avoid;} '
+    +'.silt img{width:15.2mm;height:15.2mm;} .silt div{font-weight:bold;font-size:10pt;white-space:nowrap;}'
+    +'</style></head><body><div class="grid">';
+  pildid.forEach(p=>{ html+='<div class="silt"><img src="'+p+'"><div>EVAKOR OÜ</div></div>'; });
+  html+='</div><script>window.onload=()=>window.print();<\/script></body></html>';
+  const aken=window.open('','_blank');
+  if(!aken){ teade('Luba hüpikaknad, et silte printida'); return; }
+  aken.document.write(html); aken.document.close();
+}
 function leiaKoodiga(kood){
+  const qrT=qrTunnusKoodist(kood);
+  if(qrT){ qrSkannitud(qrT); return; }
+  if(qrOotel){ qrOotel=null; teade('See ei ole tühi Evakori kleeps – sidumine katkestatud'); return; }
   const norm=s=>String(s).toUpperCase().replace(/\s+/g,'');
   const otsitav=norm(kood);
   const otsiMajast=m=>{
@@ -5178,6 +5420,11 @@ function qrVarukoodid(list){
 async function genereeriQR(){
   if(typeof QRCode==='undefined'){ teade('QR-siltide tegemine vajab internetiühendust'); return; }
   const m=valitudMaja();
+  if(QR_TYHI_MAJAD.indexOf(m)>-1){
+    const qv=await kysi('Milliseid QR-kleepse prindin?', 'Tühi kleeps: ainult QR-kood ja „EVAKOR OÜ“, seotakse vahendiga äpis skannides. Lehel 44 kohta.', [{tekst:'Tühjad kleepsud · 1 leht (44)', klass:'peamine', vaartus:1},{tekst:'Tühjad kleepsud · 2 lehte (88)', vaartus:2},{tekst:'Sildid tähisega (vanamoodi)', vaartus:'vana'},{tekst:'Loobu', vaartus:null}]);
+    if(!qv) return;
+    if(qv!=='vana'){ prindiTyhjadQR(qv); return; }
+  }
   const nim=ty=>((andmed[m]&&andmed[m][ty])||[]).filter(s=>!s.kustutatud);
   const tk=nim('tk'), ttv=nim('ttv'), uks=nim('uks');
   let list=nim(aktiivneTyyp);
