@@ -143,6 +143,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
   .qrTeade{background:#e8f5e9; color:#14532d; border:2px solid #22a745; border-radius:12px; padding:12px 16px; margin-bottom:14px; font-size:1rem;}
   .qrOtsi{width:100%; box-sizing:border-box; border:0; border-radius:10px; padding:13px 15px; font-size:1.05rem; margin-bottom:12px;}
   .qrTabid{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;} .qrTab{background:#fff; color:#222; border:2px solid #cbd5e1; border-radius:10px; padding:10px 14px; font-size:1rem; font-weight:700; cursor:pointer;} .qrTab small{font-weight:400; color:#64748b; margin-left:6px;}
+  .qrLiigid .qrTab{flex:1; padding:13px 14px; font-size:1.05rem;} .qrUusRida select{padding:10px; border:1px solid #94a3b8; border-radius:8px; font-size:1rem; background:#fff;}
   .qrTab.valitud{background:#1f2937; color:#fff; border-color:#1f2937;} .qrTab.valitud small{color:#cbd5e1;}
   .qrRida{background:#fff; color:#111; border-radius:10px; padding:10px 12px; margin-bottom:8px; display:flex; align-items:center; gap:10px; font-size:1.05rem; flex-wrap:wrap;} .qrRida b{min-width:7.5em;} .qrRida.seotud{background:#cfd6dd;}
   .qrLiik{color:#475569; font-size:.9rem; flex:1; min-width:6em;} .qrRida button{border-radius:8px; padding:10px 14px; font-weight:700; font-size:.95rem; cursor:pointer;}
@@ -3289,22 +3290,23 @@ function qrKorrus(m,s){
   if(s.korrus) return String(s.korrus);
   const as=seadmeAsukoht(m,s.kood); return as?String(as.korrus):'–';
 }
-function qrKorruseNimi(k){ return /^-?\d+[a-z]?$/i.test(k)?(k+(/^-?\d+$/.test(k)&&!k.startsWith('-')?'. korrus':' korrus')):k; }
+function qrKorruseNimi(k){ if(k==='–') return 'Korrus märkimata'; return /^-?\d+[a-z]?$/i.test(k)?(k+(/^-?\d+$/.test(k)&&!k.startsWith('-')?'. korrus':' korrus')):k; }
 function qrKorruseJarjekord(a,b){ const n=x=>{ const r=String(x).match(/^(-?\d+)(.*)$/); return r?[+r[1],r[2]]:[9999,String(x)]; }; const A=n(a),B=n(b); return A[0]-B[0]||String(A[1]).localeCompare(String(B[1])); }
 function avaQrSidumine(t){
   let m=valitudMaja();
   if(QR_TYHI_MAJAD.indexOf(m)<0){ m=QR_TYHI_MAJAD[0]; const sel=document.getElementById('maja'); if(sel.value!==m){ sel.value=m; sel.dispatchEvent(new Event('change')); } }
   if(!andmed[m]){ teade('Maja '+m+' andmeid ei leitud'); return; }
   let viimane=''; try{ viimane=localStorage.getItem('rovalis_qr_korrus_'+m)||''; }catch(e){}
-  qrSidu={tunnus:t, maja:m, korrus:viimane, otsing:'', skeemil:false};
+  let vLiik=''; try{ vLiik=localStorage.getItem('rovalis_qr_liik_'+m)||''; }catch(e){}
+  qrSidu={tunnus:t, maja:m, korrus:viimane, liik:vLiik, otsing:'', skeemil:false};
   let v=document.getElementById('qrSiduVaade');
   if(!v){
     v=document.createElement('div'); v.id='qrSiduVaade';
     v.innerHTML='<div class="qrPais"><button class="qrTagasi" onclick="qrSiduLoobu()">‹</button><div><b>Uus QR-kood</b><small id="qrSiduMaja"></small></div></div>'
       +'<div class="qrSisu"><div class="qrTeade"><b>Skannisid tühja Evakori kleepsu.</b><br>Vali, mille peale sa selle kleepisid. Edaspidi avab see kleeps äpis selle ukse või kustuti.</div>'
       +'<input id="qrOtsi" class="qrOtsi" placeholder="Otsi tähise järgi" oninput="qrSidu&&(qrSidu.otsing=this.value,qrJoonistaNimekiri())">'
-      +'<div class="qrTabid" id="qrTabid"></div><div id="qrRead"></div>'
-      +'<div class="qrUus" id="qrUus"><b>Pole nimekirjas – lisa uus</b><div class="qrUusRida"><input id="qrUusKood" placeholder="Uus tähis"><input id="qrUusKorrus" placeholder="Korrus"><button onclick="qrLisaUus()">Lisa ja seo</button></div></div>'
+      +'<div class="qrTabid qrLiigid" id="qrLiigid"></div><div class="qrTabid" id="qrTabid"></div><div id="qrRead"></div>'
+      +'<div class="qrUus" id="qrUus"><b>Pole nimekirjas – lisa uus</b><div class="qrUusRida"><input id="qrUusKood" placeholder="Uus tähis"><input id="qrUusKorrus" placeholder="Korrus"><select id="qrUusLiik"><option value="uks">Uks</option><option value="tk">Kustuti</option><option value="ttv">Voolik</option></select><button onclick="qrLisaUus()">Lisa ja seo</button></div></div>'
       +'<button class="qrLoobu" onclick="qrSiduLoobu()">Loobu</button></div>';
     document.body.appendChild(v);
   }
@@ -3320,16 +3322,25 @@ function qrSiduVahendid(){
 }
 function qrJoonistaNimekiri(){
   if(!qrSidu) return;
-  const L=qrSiduVahendid(), korrused=[...new Set(L.map(x=>x.k))].sort(qrKorruseJarjekord);
+  const KOIK=qrSiduVahendid(), ot=(qrSidu.otsing||'').trim().toUpperCase().replace(/\s+/g,'');
+  /* liigi valik (Uksed / Kustutid / Voolikud) – ainult siis, kui majas on mitut liiki */
+  const LN={uks:'Uksed',tk:'Kustutid',ttv:'Voolikud'}, liigid=['uks','tk','ttv'].filter(ty=>KOIK.some(x=>x.ty===ty));
+  if(liigid.indexOf(qrSidu.liik)<0) qrSidu.liik=liigid.slice().sort((a,b)=>KOIK.filter(x=>x.ty===b).length-KOIK.filter(x=>x.ty===a).length)[0]||'uks';
+  const lk=document.getElementById('qrLiigid'); lk.innerHTML=''; lk.style.display=liigid.length>1?'flex':'none';
+  if(liigid.length>1) liigid.forEach(ty=>{ const b=document.createElement('button'); b.className='qrTab'+(ty===qrSidu.liik&&!ot?' valitud':'');
+    b.innerHTML='<span></span><small></small>'; b.querySelector('span').textContent=LN[ty]; b.querySelector('small').textContent=KOIK.filter(x=>x.ty===ty).length;
+    b.onclick=()=>{ qrSidu.liik=ty; qrSidu.otsing=''; document.getElementById('qrOtsi').value=''; try{ localStorage.setItem('rovalis_qr_liik_'+qrSidu.maja,ty); }catch(e){} qrJoonistaNimekiri(); };
+    lk.appendChild(b); });
+  const ul=document.getElementById('qrUusLiik'); if(ul && !ul.dataset.muudetud) ul.value=qrSidu.liik;
+  const L=KOIK.filter(x=>x.ty===qrSidu.liik), korrused=[...new Set(L.map(x=>x.k))].sort(qrKorruseJarjekord);
   if(korrused.indexOf(qrSidu.korrus)<0) qrSidu.korrus=korrused[0]||'';
-  const ot=(qrSidu.otsing||'').trim().toUpperCase().replace(/\s+/g,'');
   const tabid=document.getElementById('qrTabid'); tabid.innerHTML='';
   korrused.forEach(k=>{ const b=document.createElement('button'); b.className='qrTab'+(k===qrSidu.korrus&&!ot?' valitud':'');
     b.innerHTML='<span></span><small></small>'; b.querySelector('span').textContent=qrKorruseNimi(k); b.querySelector('small').textContent=L.filter(x=>x.k===k).length;
     b.onclick=()=>{ qrSidu.korrus=k; qrSidu.otsing=''; document.getElementById('qrOtsi').value=''; try{ localStorage.setItem('rovalis_qr_korrus_'+qrSidu.maja,k); }catch(e){} qrJoonistaNimekiri(); };
     tabid.appendChild(b); });
   const read=document.getElementById('qrRead'); read.innerHTML='';
-  const naita=L.filter(x=>ot?String(x.s.kood).toUpperCase().replace(/\s+/g,'').indexOf(ot)>-1:x.k===qrSidu.korrus);
+  const naita=ot?KOIK.filter(x=>String(x.s.kood).toUpperCase().replace(/\s+/g,'').indexOf(ot)>-1):L.filter(x=>x.k===qrSidu.korrus);
   const LYH={'Evakuatsiooniuks':'EVU','Tuletõkkeuks':'TTU','Tuletõkke- ja evakuatsiooniuks':'TTU + EVU','Tuletõkkekardin':'Kardin'};
   if(!naita.length){ const t=document.createElement('div'); t.className='qrTyhi'; t.textContent=ot?'Sellise tähisega vahendit ei leitud.':'Sellel korrusel vahendeid ei ole.'; read.appendChild(t); }
   naita.slice(0,300).forEach(x=>{
@@ -3350,8 +3361,9 @@ async function qrLisaUus(){
   if(!kood){ teade('Kirjuta uus tähis'); return; }
   const m=qrSidu.maja, norm=s=>String(s).toUpperCase().replace(/\s+/g,'');
   if(leiaSeade(m,kood) || ['tk','ttv','uks'].some(ty=>((andmed[m]||{})[ty]||[]).some(x=>norm(x.kood)===norm(kood)))){ teade('Tähis '+kood+' on juba nimekirjas – otsi see üles'); return; }
-  const ty=['uks','tk','ttv'].sort((a,b)=>((andmed[m][b]||[]).length-(andmed[m][a]||[]).length))[0];
-  const uus={kood, hooldus:'', kontroll:'', vaatlus:'', markus:''}; if(ty==='uks'){ uus.tulekindlus=''; uus.korrus=korrus==='–'?'':korrus; uus.liik=''; }
+  const ty=(document.getElementById('qrUusLiik')||{}).value||qrSidu.liik||'uks';
+  const uus={kood, hooldus:'', kontroll:'', vaatlus:'', markus:''}; if(ty==='uks'){ uus.tulekindlus=''; uus.liik=''; }
+  if(korrus && korrus!=='–') uus.korrus=korrus;   /* korrus ka kustutil/voolikul – selle järgi jaotatakse sidumise aknas */
   (andmed[m][ty]=andmed[m][ty]||[]).push(uus);
   await qrSeo(qrSidu.tunnus,m,ty,kood,false);
 }
