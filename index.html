@@ -605,7 +605,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 28.12.2026-C</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 28.12.2026-D</div>
   </div>
 </div>
 
@@ -1014,7 +1014,7 @@ function avaKustutid(tyyp){
     const d=document.createElement('div');
     d.className='rida-seade'+(s.kustutatud?' kustutatud':'');
     const lisainfo=s.vaatlus?('viimane vaatlus: '+s.vaatlus):'vaatlus tegemata';
-    d.innerHTML='<span class="tulukas '+kvSeis(s,aktiivneTyyp)+(kontrollitudPuudus(s,aktiivneTyyp)?' kp" title="Kontrollitud, puudusega':'')+'"></span><span class="kood">'+s.kood+(aktiivneTyyp==='tk'&&seadeCO2(s)&&!/CO2/i.test(s.kood)?' CO2':'')+'</span><span class="asukoht">'+(s.info?'<span class="seadmeInfo">'+esc(s.info)+'</span><br>':'')+(s.kustutatud?'Kustutatud '+kpEst(s.kustutatud):esc(olekKirjeldus(s))+'<br>'+lisainfo)+'</span>'
+    d.innerHTML='<span class="tulukas '+kvSeis(s,aktiivneTyyp)+(kontrollitudPuudus(s,aktiivneTyyp)?' kp" title="Kontrollitud, puudusega':'')+'"></span><span class="kood">'+s.kood+(aktiivneTyyp==='tk'&&koodiLisa(s)?' '+koodiLisa(s):'')+'</span><span class="asukoht">'+(s.info?'<span class="seadmeInfo">'+esc(s.info)+'</span><br>':'')+(s.kustutatud?'Kustutatud '+kpEst(s.kustutatud):esc(olekKirjeldus(s))+'<br>'+lisainfo)+'</span>'
       +(s.fotod&&s.fotod.length?'<span class="fotoMark" title="Näita fotot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'+(s.fotod.length>1?s.fotod.length:'')+'</span>':'')
       +'<span style="color:#9ab">›</span>';
     d.onclick=()=>avaVorm(s.kood);
@@ -1660,7 +1660,10 @@ const LM13_LISA={'TK 1.33':'1,5 vahetasand','TK 1.34':'1,5 vahetasand','TK 1.35'
 function seadePuudu(x){ return !!x && x.olek!=='korras' && /^\s*(kustuti\s+|voolik\s+)?puudu(b)?(\s+(tk|ttv|kustuti|voolik))?\s*([.,;:!]|$)/i.test(x.markus||''); }   /* „Puudub QR kood“ jms ei ole puuduv kustuti */
 /* CO2-kustuti: märge on kaardi infos (… · CO2), mitte koodis – QR-silt ja kood jäävad samaks, kui tüüp muutub */
 function seadeCO2(x){ return !!x && /\bCO2\b/i.test(x.info||''); }
-function koodCO2(kood,maja){ const L=andmed[maja||valitudMaja()]; const x=L&&L.tk&&/^TK/i.test(kood)&&L.tk.find(y=>y.kood===kood); return (seadeCO2(x) && !/CO2/i.test(kood))?kood+' CO2':kood; }
+/* tähise järele käiv lisamärge: „CO2“ või suure kustuti kaal (info on täpselt „25 kg“ või sisaldab eraldi osa „… · 25 kg · …“) – kood ja QR jäävad samaks */
+function seadeLisa(x){ if(!x) return ''; const i=x.info||''; if(/\bCO2\b/i.test(i)) return 'CO2'; const r=i.match(/(?:^|·)\s*(\d+)\s*kg\s*(?:·|$)/i); return r?r[1]+' kg':''; }
+function koodiLisa(x){ const l=seadeLisa(x); return (l && x.kood.toUpperCase().replace(/\s+/g,'').indexOf(l.toUpperCase().replace(/\s+/g,''))<0)?l:''; }
+function koodCO2(kood,maja){ const L=andmed[maja||valitudMaja()]; const x=L&&L.tk&&/^TK/i.test(kood)&&L.tk.find(y=>y.kood===kood); const l=x?koodiLisa(x):''; return l?kood+' '+l:kood; }
 function siltTekst(kood,maja){ maja=maja||valitudMaja(); return (maja==='LM13'&&LM13_LISA[kood])?kood+' · '+LM13_LISA[kood]:koodCO2(kood,maja); }
 function margiCqw(S,j){
   const P=PABERID[S.paber]||PABERID.A3, a=S.laius/lehtKorgus(S,j), pl=P[0]-20, ps=P[1]-20;
@@ -5473,7 +5476,7 @@ async function genereeriQR(){
     peit.appendChild(d);
     new QRCode(d,{text:sisu, width:160, height:160, correctLevel:QRCode.CorrectLevel.M});
     const c=d.querySelector('canvas');
-    sildid.push({maja:m, kood:s.kood, co2:seadeCO2(s) && !/CO2/i.test(s.kood), lisa:(s.korrus?({'-1':'-1 k'}[s.korrus]||s.korrus+(/^\d+$/.test(s.korrus)?'. k':' k'))+(s.tulekindlus&&s.tulekindlus!=='-'?' · '+s.tulekindlus:''):''), pilt:c?c.toDataURL('image/png'):''});
+    sildid.push({maja:m, kood:s.kood, co2:(/^TK/i.test(s.kood)?koodiLisa(s):''), lisa:(s.korrus?({'-1':'-1 k'}[s.korrus]||s.korrus+(/^\d+$/.test(s.korrus)?'. k':' k'))+(s.tulekindlus&&s.tulekindlus!=='-'?' · '+s.tulekindlus:''):''), pilt:c?c.toDataURL('image/png'):''});
   });
   peit.remove();
   const majaNimi=document.querySelector('#maja option:checked').textContent;
@@ -5485,7 +5488,7 @@ async function genereeriQR(){
     +'.silt img{width:15.2mm;height:15.2mm;} .silt div{font-weight:bold;font-size:11pt;white-space:nowrap;line-height:1.25;} .silt div.pikk{font-size:9.5pt;} .silt .lisa{font-size:7.5pt;color:#333;}'
     +'</style></head><body><div class="grid">';
   const pikk=sildid.some(x=>x.kood.length>8);
-  sildid.forEach(s=>{ html+='<div class="silt"><img src="'+s.pilt+'"><div'+(pikk?' class="pikk"':'')+'>'+s.maja+'<br>'+s.kood+(s.co2?'<br>CO2':'')+(s.lisa?'<br><span class="lisa">'+s.lisa+'</span>':'')+'</div></div>'; });
+  sildid.forEach(s=>{ html+='<div class="silt"><img src="'+s.pilt+'"><div'+(pikk?' class="pikk"':'')+'>'+s.maja+'<br>'+s.kood+(s.co2?'<br>'+s.co2:'')+(s.lisa?'<br><span class="lisa">'+s.lisa+'</span>':'')+'</div></div>'; });
   html+='</div><script>window.onload=()=>window.print();<\/script></body></html>';
   const aken=window.open('','_blank');
   if(!aken){ teade('Luba hüpikaknad, et silte printida'); return; }
