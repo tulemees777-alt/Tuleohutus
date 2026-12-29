@@ -605,7 +605,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 29.12.2026-D</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 29.12.2026-E</div>
   </div>
 </div>
 
@@ -917,7 +917,7 @@ async function salvestaJoonised(m){
   const j={}; let n=0; P.lehed.forEach((u,i)=>{ if(P.orig && P.orig[i] && u!==P.orig[i]){ j[i]=u; n++; } });
   try{ await skeemidValmis; }catch(e){}
   const rec=SKEEMI_KIRJED[m]||{pk:m, S:null, nimi:P.nimi||'', lehed:null, orig:null};
-  rec.joonised=n?j:null; if(m==='VJ:uks') rec.j1229=1; SKEEMI_KIRJED[m]=rec;
+  rec.joonised=n?j:null; if(m==='VJ:uks'){ rec.j1229=1; rec.j1229e=1; } SKEEMI_KIRJED[m]=rec;
   try{ await skeemPane(rec); eemaldaLsPlaan(m); }catch(e){ teade('Märkmete salvestamine ebaõnnestus: '+e.message); }
 }
 function salvestaPlaanid(m){
@@ -1300,26 +1300,31 @@ function skeemiPealkiri(maja){
 }
 /* suured skeemipildid (VJ, RARA) – laetakse eraldi failist alles siis, kui neid vaja on */
 const SUURED_SKEEMID={
-  VJ:{fail:'lib/skeemid_vj.js?v=3', muutuja:'VJ_LEHED', votmed:['VJ:uks'], nimi:'Väike-Järve'},
+  VJ:{fail:'lib/skeemid_vj.js?v=4', muutuja:'VJ_LEHED', votmed:['VJ:uks'], nimi:'Väike-Järve'},
   RARA:{fail:'lib/skeemid_rara.js?v=5', muutuja:'RARA_LEHED', votmed:['RARA:tk','RARA:uks'], nimi:'Rahvusraamatukogu'}
 };
 async function vjPaik1229(LEHED){
-  const rec=(typeof SKEEMI_KIRJED!=='undefined')&&SKEEMI_KIRJED['VJ:uks']; if(!rec || rec.j1229===1) return;
-  const J=rec.joonised;
-  if(J){
-    const lae=u=>new Promise((ok,viga)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>viga(new Error('pilt')); im.src=u; });
-    try{
-      for(const i in VJ_PAIK_1229){
-        if(!J[i] || !LEHED[i]) continue;
-        const a=await lae(J[i]), b=await lae(LEHED[i]);
-        const c=document.createElement('canvas'); c.width=a.naturalWidth; c.height=a.naturalHeight; const x=c.getContext('2d'); x.drawImage(a,0,0);
-        const sx=a.naturalWidth/b.naturalWidth, sy=a.naturalHeight/b.naturalHeight;
-        VJ_PAIK_1229[i].forEach(P=>x.drawImage(b, P[0],P[1],P[2],P[3], P[0]*sx,P[1]*sy,P[2]*sx,P[3]*sy));
-        J[i]=c.toDataURL('image/jpeg',0.82);
-      }
-    }catch(e){ return; }   /* ei õnnestunud: proovitakse järgmisel avamisel uuesti */
+  const rec=(typeof SKEEMI_KIRJED!=='undefined')&&SKEEMI_KIRJED['VJ:uks']; if(!rec) return;
+  const lae=u=>new Promise((ok,viga)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>viga(new Error('pilt')); im.src=u; });
+  let muutus=false;
+  for(const [lipp,PAIK] of [['j1229',VJ_PAIK_1229],['j1229e',VJ_PAIK_1229E]]){
+    if(rec[lipp]===1) continue;
+    const J=rec.joonised;
+    if(J){
+      try{
+        for(const i in PAIK){
+          if(!J[i] || !LEHED[i]) continue;
+          const a=await lae(J[i]), b=await lae(LEHED[i]);
+          const c=document.createElement('canvas'); c.width=a.naturalWidth; c.height=a.naturalHeight; const x=c.getContext('2d'); x.drawImage(a,0,0);
+          const sx=a.naturalWidth/b.naturalWidth, sy=a.naturalHeight/b.naturalHeight;
+          PAIK[i].forEach(P=>x.drawImage(b, P[0],P[1],P[2],P[3], P[0]*sx,P[1]*sy,P[2]*sx,P[3]*sy));
+          J[i]=c.toDataURL('image/jpeg',0.82);
+        }
+      }catch(e){ break; }   /* ei õnnestunud: proovitakse järgmisel avamisel uuesti */
+    }
+    rec[lipp]=1; muutus=true;
   }
-  rec.j1229=1; try{ await skeemPane(rec); }catch(e){}
+  if(muutus){ try{ await skeemPane(rec); }catch(e){} }
 }
 function suurLehed(m){ const c=SUURED_SKEEMID[m]; return c && window[c.muutuja]; }
 function suurSkeemidOlemas(m){ const c=SUURED_SKEEMID[m]; return !c || (suurLehed(m) && c.votmed.every(k=>plaanid[k]&&plaanid[k].lehed.length)); }
@@ -1627,7 +1632,7 @@ function paigutaKiht(){
 }
 /* ---- terav suum: kui skeem on suurendatud üle pildi täpsuse, joonistatakse nähtav osa algsest PDF-ist (vektor, ekraani täpsusega) ---- */
 const RARA_PDF=["k3", "k2", "k1", "dk1", "1", "2", "3", "4", "5", "6", "d6", "7", "d7", "8"].map(n=>'lib/rara/'+n+'.pdf?v='+(n==='k1'?4:(n==='7'||n==='k2')?3:2));   /* 7. korrus: ATS nupp tõstetud ukse paremale poole (15.12.2026) */
-const TERAV_PDF={'VJ:uks':['k1','1','1a','2','3','4','5','6'].map(n=>'lib/vj/'+n+'.pdf?v='+(['2','3','5'].includes(n)?2:1)), 'RARA:tk':RARA_PDF, 'RARA:uks':RARA_PDF};   /* järjekord = vaikeskeemi lehed */
+const TERAV_PDF={'VJ:uks':['k1','1','1a','2','3','4','5','6'].map(n=>'lib/vj/'+n+'.pdf?v='+(n==='5'?3:['2','3'].includes(n)?2:1)), 'RARA:tk':RARA_PDF, 'RARA:uks':RARA_PDF};   /* järjekord = vaikeskeemi lehed */
 const teravDok={}; let teravTask=null, teravTaimer=null, teravNr=0;
 function teravPeida(){ teravNr++; clearTimeout(teravTaimer); const c=document.getElementById('teravKiht'); if(c) c.style.display='none'; if(teravTask){ try{ teravTask.cancel(); }catch(e){} teravTask=null; } }
 function teravPlaan(){ clearTimeout(teravTaimer); teravTaimer=setTimeout(teravJoonista,300); }
@@ -3536,6 +3541,8 @@ const RARA_KOHT_1222={"TK AB -1.12":[[2,1019,901,0,0,1019,901,1,1,"a"],[2,-54,-8
 const VJ_KOHT_1229={"207-SU-22":[3,-62,-30,0,0,644,1186,1,1,"o"],"208-SU-22":[3,50,-30,0,0,705,1186,1,1,"o"],"205-SU-4":[3,-60,34,0,0,795,1299,1,1,"o"],"208-SU-4":[3,-64,8,0,0,780,1051,1,1,"o"],"204-SU-30":[3,-48,40,0,0,831,1424,1,1,"o"],"209-SU-1":[3,50,-36,0,0,831,1388,1,1,"o"]};
 /* VJ lehtedel vahetatud tükid {leht:[[x,y,laius,kõrgus],…]} aluspildi pikslites – pliiatsijoonisega lehel vahetatakse ainult need tükid */
 const VJ_PAIK_1229={3:[[600,1560,1120,920]],4:[[960,1990,440,320]],6:[[1590,1790,220,420],[2190,1690,220,320]]};
+/* 29.12.2026-E: 5. korrusele lisatud kaks suunanoolt (Tarmo märgitud) – pliiatsijoonisega lehel vahetatakse ainult need tükid */
+const VJ_PAIK_1229E={6:[[1500,1420,150,300],[1780,1470,150,100]]};
 const VJ_KOHT_1228={"206-SU-13":[[3,-45,28,0,0,553,1448,1,1,"o"],[3,-87,22,0,0,570,1428,1,1,"o"]],"209-SU-1":[[3,21,56,0,0,826,1413,1,1,"o"],[3,-12,-40,0,0,826,1413,1,1,"o"]],"224-SU-46":[[3,42,52,0,0,654,1009,1,1,"o"],[3,-70,24,0,0,692,1170,1,1,"o"]],"208-SU-4":[[3,-3,56,0,0,765,1042,1,1,"o"],[3,-57,32,0,0,765,1030,1,1,"o"]],"209-SU-66":[[3,-22,-47,0,0,878,1426,1,1,"o"],[3,76,17,0,0,878,1426,1,1,"o"]]};
 const VJ_KOHT_1227={"202-SU-48":[[3,0,-47,0,0,1848,1506,1,1,"o"],[3,66,6,0,0,1848,1506,1,1,"o"]],"212-SU-4":[[3,0,-47,0,0,1268,1193,1,1,"o"],[3,24,51,0,0,1268,1193,1,1,"o"]],"216-SU-87":[[3,0,-47,0,0,1690,1206,1,1,"o"],[3,-20,41,0,0,1690,1206,1,1,"o"]],"217-SU-5":[[3,0,-47,0,0,1994,1197,1,1,"o"],[3,-42,29,0,0,1994,1197,1,1,"o"]],"220-SU-4":[[3,41,-23,0,0,2038,1197,1,1,"o"],[3,67,34,0,0,2038,1197,1,1,"o"]],"220-SU-67":[[3,0,-47,0,0,2021,1432,1,1,"o"],[3,89,0,0,0,2021,1432,1,1,"o"]],"221-SU-87":[[3,0,-47,0,0,2449,1193,1,1,"o"],[3,-54,30,0,0,2449,1193,1,1,"o"]],"222-SU-86":[[3,41,-23,0,0,2493,1193,1,1,"o"],[3,64,20,0,0,2493,1193,1,1,"o"]],"301-SU-46":[[4,23,-41,0,0,673,1513,1,1,"o"],[4,50,33,0,0,673,1513,1,1,"o"]],"301-SU-47":[[4,0,-47,0,0,672,1452,1,1,"o"],[4,62,-16,0,0,672,1452,1,1,"o"]],"3162-SU-61":[[4,0,-47,0,0,721,1108,1,1,"o"],[4,137,0,0,0,721,1108,1,1,"o"]],"341-SU-7":[[4,0,-47,0,0,887,1430,1,1,"o"],[4,65,25,0,0,887,1430,1,1,"o"]],"209-SU-5":[[3,65,-50,0,0,920,1193,1,1,"o"],[3,-10,53,0,0,920,1193,1,1,"o"]],"210-SU-4":[[3,65,-50,0,0,964,1193,1,1,"o"],[3,31,53,0,0,964,1193,1,1,"o"]],"211-SU-5":[[3,65,-50,0,0,1224,1193,1,1,"o"],[3,-24,40,0,0,1224,1193,1,1,"o"]],"205-VU-6":[[3,-30,-130,0,0,816,1161,1,1,"o"],[3,41,-40,0,0,816,1161,1,1,"o"]],"208-VU-6":[[3,0,-75,0,0,797,1038,1,1,"o"],[3,60,-2,0,0,797,1038,1,1,"o"]],"314-SU-92":[[4,0,-47,0,0,729,1164,1,1,"o"],[4,-42,34,0,0,729,1164,1,1,"o"]],"317-SU-9":[[4,0,-47,0,0,648,1077,1,1,"o"],[4,-54,-19,0,0,648,1077,1,1,"o"]],"321-SU-34":[[4,0,-47,0,0,647,1110,1,1,"o"],[4,-50,22,0,0,647,1110,1,1,"o"]]};
 /* 28.12.2026: V2 märkide ja siltide kohad Tarmo tahvli varukoopiast 28.12 (kohapeal üle vaadatud) */

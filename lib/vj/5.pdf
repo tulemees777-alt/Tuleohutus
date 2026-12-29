@@ -521,7 +521,7 @@ endstream
 endobj
 
 98 0 obj
-<</Type/Page/BSISpaces 41 0 R/Contents[99 0 R 100 0 R]/LastModified(D:20191127102915Z00'00')/MediaBox[0 0 1190.55 1683.78]/Parent 91 0 R/PieceInfo<</GRAPHISOFT<</LastModified(D:20191127102915Z00'00')/Private<</ACPageSource<</BFloor false/Box2D[-.0000791667 -.0000388889 .420079 .594039]/FloorNumber 0/ModelType 1279351119/NoMUI false/ODBID(312AEEFA-B1DF-4562-AABE-BAA0681A10D3)/Offset[0 0]/Rotation 0/Scale 1/SourceName(AR-3-06 5 korrus)/TargetName(AR-3-06 5 korrus)>>>>>>>>/Resources<</Font<</F0 32 0 R/F1 33 0 R/F2 34 0 R>>/Properties<</oc1 3 0 R/oc2 14 0 R/oc3 25 0 R/oc4 26 0 R/oc5 27 0 R/oc6 28 0 R/oc7 29 0 R/oc8 30 0 R/oc9 31 0 R/oc10 4 0 R/oc11 5 0 R/oc12 6 0 R/oc13 7 0 R/oc14 8 0 R/oc15 9 0 R/oc16 10 0 R/oc17 11 0 R/oc18 12 0 R/oc19 13 0 R/oc20 15 0 R/oc21 16 0 R/oc22 17 0 R/oc23 18 0 R/oc24 19 0 R/oc25 20 0 R/oc26 21 0 R/oc27 22 0 R/oc28 23 0 R/oc29 24 0 R>>>>/Annots[]>>
+<</Type/Page/BSISpaces 41 0 R/Contents[99 0 R 100 0 R 101 0 R]/LastModified(D:20191127102915Z00'00')/MediaBox[0 0 1190.55 1683.78]/Parent 91 0 R/PieceInfo<</GRAPHISOFT<</LastModified(D:20191127102915Z00'00')/Private<</ACPageSource<</BFloor false/Box2D[-.0000791667 -.0000388889 .420079 .594039]/FloorNumber 0/ModelType 1279351119/NoMUI false/ODBID(312AEEFA-B1DF-4562-AABE-BAA0681A10D3)/Offset[0 0]/Rotation 0/Scale 1/SourceName(AR-3-06 5 korrus)/TargetName(AR-3-06 5 korrus)>>>>>>>>/Resources<</Font<</F0 32 0 R/F1 33 0 R/F2 34 0 R>>/Properties<</oc1 3 0 R/oc2 14 0 R/oc3 25 0 R/oc4 26 0 R/oc5 27 0 R/oc6 28 0 R/oc7 29 0 R/oc8 30 0 R/oc9 31 0 R/oc10 4 0 R/oc11 5 0 R/oc12 6 0 R/oc13 7 0 R/oc14 8 0 R/oc15 9 0 R/oc16 10 0 R/oc17 11 0 R/oc18 12 0 R/oc19 13 0 R/oc20 15 0 R/oc21 16 0 R/oc22 17 0 R/oc23 18 0 R/oc24 19 0 R/oc25 20 0 R/oc26 21 0 R/oc27 22 0 R/oc28 23 0 R/oc29 24 0 R>>>>/Annots[]>>
 endobj
 
 99 0 obj
@@ -1390,8 +1390,16 @@ xÚ¥’MrÃ …÷œB'Ğ "	é]·½C»qÉ&×vLüGÓq<,Ä¼Oï!Â%HVt·^6YIá<h™$MZğ¤&‘n!B¿¾>à;|†ğ
 endstream
 endobj
 
+101 0 obj
+<</Length 129/Filter/FlateDecode>>
+stream
+xÚÎ;Â@ĞŞ§ğ	Föú·{jÂ%(’"U®Ï‚D5Ò¼1í”‘èf¬š‚´n¼Qz¡Æ°†"ÅWRxãƒî$Œ©,¼\øFW¢ı¬³}ğŞ%ú[
+Ğ:;¯§ŞÑÔZŸ©$dH'¥IE¡y½z|§¥›9©
+endstream
+endobj
+
 xref
-0 101
+0 102
 0000000000 65535 f 
 0000000042 00000 n 
 0000000767 00000 n 
@@ -1491,11 +1499,12 @@ xref
 0000055079 00000 n 
 0000065306 00000 n 
 0000078089 00000 n 
-0000078992 00000 n 
-0000299267 00000 n 
+0000079000 00000 n 
+0000299275 00000 n 
+0000299585 00000 n 
 
 trailer
-<</Size 101/Info 2 0 R/Root 1 0 R/ID[<9E2652F3EF7E04564A907988602F726B><7863D00F1629CF83A7DA5F19BDAD78E7>]>>
+<</Size 102/Info 2 0 R/Root 1 0 R/ID[<9E2652F3EF7E04564A907988602F726B><AB3FB9451CD8199D2F8212EEE0B3D35B>]>>
 startxref
-299577
+299785
 %%EOF
