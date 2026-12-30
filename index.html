@@ -605,7 +605,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 30.12.2026-B</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 30.12.2026-C</div>
   </div>
 </div>
 
@@ -1301,7 +1301,7 @@ function skeemiPealkiri(maja){
 /* suured skeemipildid (VJ, RARA) – laetakse eraldi failist alles siis, kui neid vaja on */
 const SUURED_SKEEMID={
   VJ:{fail:'lib/skeemid_vj.js?v=4', muutuja:'VJ_LEHED', votmed:['VJ:uks'], nimi:'Väike-Järve'},
-  RARA:{fail:'lib/skeemid_rara.js?v=5', muutuja:'RARA_LEHED', votmed:['RARA:tk','RARA:uks'], nimi:'Rahvusraamatukogu'}
+  RARA:{fail:'lib/skeemid_rara.js?v=6', muutuja:'RARA_LEHED', votmed:['RARA:tk','RARA:uks'], nimi:'Rahvusraamatukogu'}
 };
 /* kontrollpunktid (aluspildi pikslites): vanal joonisel roheline (r:1) või valge (r:0), uuel vastupidi. Tükk vahetatakse ainult siis, kui lehel on veel vana joonis –
    nii ei kustu pärast uuendust joonistatud pliiats, kui lipp peaks kaduma (30.12.2026) */
@@ -1390,6 +1390,28 @@ async function raraPuhasta1230(LEHED){
   }
   rec.p1230=1; try{ await skeemPane(rec); }catch(e){}
 }
+/* 30.12.2026-C: evakuatsiooninupud aluspildil (AB 4. korrus: roheline nupp punase kõrvale TK AB 4.9 juures; AB 6. korrus: roheline punase alla, vasak välisuks).
+   Seadmes, kus neil lehtedel (7, 9) on pliiatsit, ehitatakse leht uuesti: uus aluspilt + punane pliiats. Pliiatsit ei kustutata. Üks kord (lipp n1230). */
+async function raraNupud1230(LEHED){
+  const rec=(typeof SKEEMI_KIRJED!=='undefined')&&SKEEMI_KIRJED['RARA:tk']; if(!rec || rec.n1230===1) return;
+  const J=rec.joonised;
+  if(J){
+    const lae=u=>new Promise((ok,viga)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>viga(new Error('pilt')); im.src=u; });
+    try{
+      for(const i of [7,9]){
+        if(!J[i] || !LEHED[i]) continue;
+        const a=await lae(J[i]), b=await lae(LEHED[i]); const w=b.naturalWidth, h=b.naturalHeight; if(a.naturalWidth!==w || a.naturalHeight!==h) continue;
+        const ca=document.createElement('canvas'); ca.width=w; ca.height=h; const xa=ca.getContext('2d',{willReadFrequently:true}); xa.drawImage(a,0,0);
+        const cb=document.createElement('canvas'); cb.width=w; cb.height=h; const xb=cb.getContext('2d',{willReadFrequently:true}); xb.drawImage(b,0,0);
+        const A=xa.getImageData(0,0,w,h).data, IB=xb.getImageData(0,0,w,h), B=IB.data, n=w*h, M=new Uint8Array(n);
+        for(let p=0,q=0;p<n;p++,q+=4){ const r=A[q], g=A[q+1], bl=A[q+2]; if(r>150&&g<120&&bl<120&&(Math.abs(r-B[q])+Math.abs(g-B[q+1])+Math.abs(bl-B[q+2]))>90) M[p]=1; }
+        for(let y=1;y<h-1;y++){ const o=y*w; for(let x=1;x<w-1;x++){ const p=o+x; if(M[p]===1||M[p-1]===1||M[p+1]===1||M[p-w]===1||M[p+w]===1){ const q=p*4; B[q]=A[q]; B[q+1]=A[q+1]; B[q+2]=A[q+2]; } } }
+        xb.putImageData(IB,0,0); J[i]=cb.toDataURL('image/jpeg',0.85);
+      }
+    }catch(e){ return; }
+  }
+  rec.n1230=1; try{ await skeemPane(rec); }catch(e){}
+}
 function suurLehed(m){ const c=SUURED_SKEEMID[m]; return c && window[c.muutuja]; }
 function suurSkeemidOlemas(m){ const c=SUURED_SKEEMID[m]; return !c || (suurLehed(m) && c.votmed.every(k=>plaanid[k]&&plaanid[k].lehed.length)); }
 const suurLaadimine={};
@@ -1400,7 +1422,7 @@ function suurSkeemidLae(m){
       const LEHED=suurLehed(m);
       try{ await skeemidValmis; }catch(e){}
       if(m==='VJ'){ try{ await vjPaik1229(LEHED); }catch(e){} }
-      if(m==='RARA'){ try{ await raraTaasta1230(LEHED); }catch(e){} try{ await raraPuhasta1230(LEHED); }catch(e){} }
+      if(m==='RARA'){ try{ await raraTaasta1230(LEHED); }catch(e){} try{ await raraPuhasta1230(LEHED); }catch(e){} try{ await raraNupud1230(LEHED); }catch(e){} }
       c.votmed.forEach(k=>{
         VAIKEPLAANID[k].lehed=LEHED.slice();
         /* alati äpiga kaasas olevad pildid; salvestatud pliiatsimärkmetega lehed peale */
@@ -1696,7 +1718,7 @@ function paigutaKiht(){
   if(typeof joonistaNooled==='function') requestAnimationFrame(joonistaNooled);
 }
 /* ---- terav suum: kui skeem on suurendatud üle pildi täpsuse, joonistatakse nähtav osa algsest PDF-ist (vektor, ekraani täpsusega) ---- */
-const RARA_PDF=["k3", "k2", "k1", "dk1", "1", "2", "3", "4", "5", "6", "d6", "7", "d7", "8"].map(n=>'lib/rara/'+n+'.pdf?v='+(n==='k1'?4:(n==='7'||n==='k2')?3:2));   /* 7. korrus: ATS nupp tõstetud ukse paremale poole (15.12.2026) */
+const RARA_PDF=["k3", "k2", "k1", "dk1", "1", "2", "3", "4", "5", "6", "d6", "7", "d7", "8"].map(n=>'lib/rara/'+n+'.pdf?v='+(n==='k1'?4:(n==='7'||n==='k2'||n==='4'||n==='6')?3:2));   /* 7. korrus: ATS nupp tõstetud ukse paremale poole (15.12.2026) */
 const TERAV_PDF={'VJ:uks':['k1','1','1a','2','3','4','5','6'].map(n=>'lib/vj/'+n+'.pdf?v='+(n==='5'?3:['2','3'].includes(n)?2:1)), 'RARA:tk':RARA_PDF, 'RARA:uks':RARA_PDF};   /* järjekord = vaikeskeemi lehed */
 const teravDok={}; let teravTask=null, teravTaimer=null, teravNr=0;
 function teravPeida(){ teravNr++; clearTimeout(teravTaimer); const c=document.getElementById('teravKiht'); if(c) c.style.display='none'; if(teravTask){ try{ teravTask.cancel(); }catch(e){} teravTask=null; } }
