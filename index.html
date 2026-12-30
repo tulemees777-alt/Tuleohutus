@@ -605,7 +605,7 @@ if(window.screen&&screen.orientation&&screen.orientation.addEventListener) scree
 
     <button class="nupp skann" onclick="skanneeri()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2D3134" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Skanneeri QR</button>
 
-    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 30.12.2026-A</div>
+    <div class="jalus" onclick="diagnostika()" style="cursor:pointer">Evakor OÜ · versioon 30.12.2026-B</div>
   </div>
 </div>
 
@@ -1337,15 +1337,15 @@ async function vjPaik1229(LEHED){
   }
   if(muutus){ try{ await skeemPane(rec); }catch(e){} }
 }
-/* RARA 30.12.2026: lehtede 1 (AB -2 / CD 1) ja 2 (ABE -1 / CD 2) punased pliiatsijooned taastatakse 22.12.2026 varukoopiast (viga kustutas need pärast märgi liigutamist).
-   Ainult seadmes, kus RARA skeemil on pliiatsit mõnel teisel lehel ja see leht on tühi; juba joonistatud lehte ei puututa. Üks kord (lipp t1230). */
+/* RARA 30.12.2026: punased pliiatsijooned taastatakse 22.12.2026 varukoopiast lehtedel, kus need on kadunud (viga kustutas lehed 1 ja 2 pärast märgi liigutamist; Tarmo: „ja mujal kui olid“).
+   Ainult seadmes, kus RARA skeemil on pliiatsit mõnel lehel ja see leht on tühi; juba joonistatud lehte ei puututa. Üks kord (lipp t1230b). Kihid lib/rara/pliiats_N.png on ilma vanade kustutimärkideta. */
 async function raraTaasta1230(LEHED){
-  const rec=(typeof SKEEMI_KIRJED!=='undefined')&&SKEEMI_KIRJED['RARA:tk']; if(!rec || rec.t1230===1) return;
+  const rec=(typeof SKEEMI_KIRJED!=='undefined')&&SKEEMI_KIRJED['RARA:tk']; if(!rec || rec.t1230b===1) return;
   const J=rec.joonised;
   if(J && Object.keys(J).length){
     const lae=u=>new Promise((ok,viga)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>viga(new Error('pilt')); im.src=u; });
     try{
-      for(const i of [1,2]){
+      for(const i of [1,2,3,4,5,6,10]){
         if(J[i] || !LEHED[i]) continue;
         const b=await lae(LEHED[i]), k=await lae('lib/rara/pliiats_'+i+'.png?v=1');
         const c=document.createElement('canvas'); c.width=b.naturalWidth; c.height=b.naturalHeight; const x=c.getContext('2d'); x.drawImage(b,0,0); x.drawImage(k,0,0,c.width,c.height);
@@ -1353,7 +1353,42 @@ async function raraTaasta1230(LEHED){
       }
     }catch(e){ return; }   /* võrku ei olnud vms: proovitakse järgmisel avamisel uuesti */
   }
-  rec.t1230=1; try{ await skeemPane(rec); }catch(e){}
+  rec.t1230=1; rec.t1230b=1; try{ await skeemPane(rec); }catch(e){}
+}
+/* RARA 30.12.2026: pliiatsiga lehe koopias võivad olla 1.12.2026 aluspildi sisse joonistatud vanad kustutimärgid (seade joonistas vana vahemälus olnud pildi peale).
+   Leht ehitatakse uuesti: praegune aluspilt + ainult punased pliiatsijooned; vana märgi ruut jäetakse välja, hulkuva märgi (äpi märki kõrval ei ole) ümbert ka sinna tõmmatud rist.
+   Vanade märkide kastid [x,y,laius,kõrgus] lehe pikslites. Üks kord (lipp p1230). */
+const RARA_VANAD_MARGID={"1":[[4008,176,52,52],[4151,250,51,57],[3905,463,53,55],[3977,488,51,52],[2978,687,40,40],[3956,699,40,39],[3173,719,40,41],[3227,742,40,48],[2256,772,51,41],[2854,787,52,42],[1475,835,40,40],[1667,838,41,40],[2476,950,40,40],[2801,977,39,40],[3366,1019,40,41],[2930,1047,40,39],[1981,1092,39,40],[2482,1124,41,40],[3387,1189,41,40],[2980,1248,51,40],[2590,1339,41,40],[2750,1384,41,40],[1681,1385,41,40],[1954,1385,41,40],[3562,1391,40,40],[2254,1417,40,40],[3371,1525,41,40],[2379,1615,40,40],[1967,1636,39,40],[2141,1653,40,40],[1568,1657,42,51],[2750,1657,42,51],[3001,1658,51,40],[3361,1676,41,40],[3361,1882,41,51],[3029,1922,41,51],[2750,1924,42,51],[3426,2017,39,40],[2262,2018,39,40],[2091,2068,40,40],[1597,2084,41,39],[2720,2084,40,40],[2890,2114,39,40],[1496,2158,40,40],[1609,2206,51,41],[2746,2207,41,40],[3186,2218,51,40],[1363,2276,51,40],[2143,2364,39,39]],"2":[[4289,496,52,51],[3084,741,40,40],[3733,749,41,40],[3818,792,47,41],[2970,810,40,40],[1767,856,40,40],[3537,913,40,40],[3040,920,40,40],[2176,947,39,40],[4062,1041,51,51],[3040,1084,41,52],[3599,1086,39,40],[3948,1106,52,51],[2722,1134,40,40],[1673,1143,41,40],[3087,1212,40,40],[2295,1220,40,40],[2368,1220,40,39],[2480,1220,53,42],[3976,1341,50,51],[3844,1361,40,40],[2502,1365,41,40],[2395,1408,52,40],[1611,1421,39,40],[2288,1448,41,52],[3042,1468,41,40],[3858,1471,51,51],[3729,1502,40,39],[2561,1519,40,40],[3536,1578,39,40],[3248,1598,39,40],[2287,1620,41,51],[3000,1625,52,40],[1756,1629,40,41],[1603,1630,39,39],[3434,1631,40,40],[3695,1637,39,40],[2335,1683,39,40],[3708,1688,39,40],[2506,1702,40,39],[3812,1713,52,51],[3042,1720,42,52],[2258,1743,39,40],[3788,1771,51,51],[3090,1816,40,40],[1766,1818,40,40],[2039,1818,40,39],[2859,1818,41,40],[3163,1933,39,40],[3690,1995,52,51],[1654,2005,40,40],[3608,2020,40,48],[2947,2105,40,40],[1823,2114,40,39],[3033,2177,40,40],[3603,2226,40,40],[1235,2280,51,40],[1164,2365,39,40],[1370,2366,51,43],[985,2385,55,55],[2364,2386,40,40],[1166,2672,54,54],[981,2776,55,55]],"4":[[4294,616,52,51],[1604,801,40,51],[1741,813,40,40],[3800,866,40,39],[2939,886,40,40],[1392,940,40,40],[3596,970,39,39],[3264,982,39,40],[3510,1021,51,40],[1157,1041,39,40],[4049,1072,39,40],[3852,1136,40,40],[4043,1153,51,52],[2053,1160,39,40],[1681,1240,41,40],[3105,1250,41,40],[1761,1295,40,40],[2243,1296,40,40],[2794,1296,39,40],[3026,1296,40,40],[2479,1298,51,40],[3617,1308,39,40],[3972,1320,52,52],[1251,1328,39,40],[3665,1361,40,40],[3553,1376,41,40],[2519,1412,40,40],[1736,1474,40,40],[3059,1474,39,40],[3828,1484,52,52],[2491,1515,41,40],[860,1517,56,55],[2305,1521,41,51],[3877,1544,51,51],[2873,1620,39,40],[1686,1662,40,40],[3707,1704,39,40],[991,1764,41,51],[1249,1839,39,39],[3056,1862,40,40],[2519,1866,39,40],[2272,1873,40,40],[3104,1874,40,51],[1746,1884,51,40],[1234,2033,40,40],[1681,2086,41,51],[2996,2091,41,40],[3632,2117,41,40],[1993,2233,39,40],[2815,2240,40,39],[1189,2303,40,41],[3477,2385,41,40],[1376,2388,40,39],[2628,2403,39,40],[2288,2408,40,40],[1086,2445,39,40],[3120,2448,41,40],[1779,2453,40,41],[1706,2507,40,40],[1164,2619,55,55],[1281,2684,56,59],[1176,2844,54,59]],"5":[[4426,226,51,52],[3742,790,41,40],[3817,814,40,40],[4154,838,51,57],[1576,930,40,40],[1186,964,39,40],[1794,968,50,42],[2980,972,51,41],[4002,1023,52,52],[4010,1168,51,52],[3099,1189,41,47],[2301,1195,40,40],[1681,1212,41,40],[1762,1242,41,40],[2420,1242,40,40],[3020,1242,41,40],[2515,1398,39,40],[2273,1403,40,40],[2372,1457,40,40],[1666,1531,42,48],[3114,1552,40,40],[1753,1652,41,40],[3020,1652,40,40],[2473,1682,41,40],[2382,1704,40,40],[2515,1734,40,40],[2049,1926,41,40],[3005,1926,41,40],[1801,1951,39,40],[2515,1961,40,40],[3092,2025,41,47],[1699,2067,40,40],[1154,2188,39,39],[1698,2222,40,40],[3073,2278,40,41],[2072,2417,39,39],[2711,2418,39,39],[1019,2422,41,40],[1188,2477,39,40],[725,2594,55,55],[1033,2827,56,55]],"6":[[4373,323,52,57],[3734,799,41,40],[3782,839,39,40],[1868,996,41,40],[2966,996,39,41],[3037,1043,41,40],[2215,1126,41,51],[2547,1139,40,46],[3022,1181,41,48],[1724,1207,40,51],[2142,1406,40,40],[2371,1464,40,40],[3166,1629,40,39],[1596,1636,40,40],[2362,1724,40,40],[2177,1817,40,40],[1877,1965,39,39],[2886,1968,39,40],[2339,1978,39,40],[3063,2222,39,39],[1702,2223,40,40],[1079,2532,55,58],[736,2600,55,59],[1035,2825,56,55]],"7":[[1822,1158,38,39],[680,1270,48,39],[580,1273,38,38],[1753,1370,38,37],[1174,1488,37,37],[1623,1496,38,37],[1301,1589,38,38],[615,1655,38,38],[1612,1666,48,38],[501,1840,46,39],[1861,1840,48,39],[1345,1883,38,37],[1017,1898,38,38],[1141,1931,37,39],[1779,2144,37,39],[1378,2161,39,38],[967,2174,38,38],[591,2191,38,38],[1353,2262,48,37],[998,2264,38,37],[1831,2402,38,38],[541,2406,38,38]],"8":[[654,1200,40,40],[1722,1200,41,41],[1825,1260,45,41],[610,1267,40,40],[1342,1397,40,40],[1036,1398,40,40],[1358,1448,40,40],[1686,1503,40,39],[1138,1688,40,40],[528,1842,40,40],[1830,1845,47,40],[1138,1939,40,40],[1091,2196,40,47],[528,2208,40,48],[1277,2216,41,48],[522,2406,40,40],[1846,2410,40,40]],"9":[[1897,1122,43,51],[467,1197,42,43],[976,1428,42,42],[1361,1428,43,43],[1703,1476,42,42],[648,1497,43,42],[686,1607,42,42],[992,1614,43,41],[1119,1652,43,43],[1268,1692,43,53],[681,1864,42,42],[1153,1910,43,43],[1703,1974,42,42],[1038,2017,43,43],[1300,2018,42,42],[1798,2109,42,42],[544,2110,42,42],[1129,2131,43,42],[486,2526,43,53],[1849,2549,43,53]],"11":[[1148,2185,33,34]]};
+async function raraPuhasta1230(LEHED){
+  const rec=(typeof SKEEMI_KIRJED!=='undefined')&&SKEEMI_KIRJED['RARA:tk']; if(!rec || rec.p1230===1) return;
+  const J=rec.joonised;
+  if(J){
+    const lae=u=>new Promise((ok,viga)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>viga(new Error('pilt')); im.src=u; });
+    const SD=SKEEMI_SILDID['RARA:tk']||{}, T=(rec.S&&rec.S.sildid)||SD.sildid||{}, laius=(rec.S&&rec.S.laius)||SD.laius||3000;
+    try{
+      for(const i of Object.keys(J)){
+        const KA=RARA_VANAD_MARGID[i]; if(!KA || !LEHED[i]) continue;
+        const a=await lae(J[i]), b=await lae(LEHED[i]); const w=b.naturalWidth, h=b.naturalHeight; if(a.naturalWidth!==w || a.naturalHeight!==h) continue;
+        const ca=document.createElement('canvas'); ca.width=w; ca.height=h; const xa=ca.getContext('2d',{willReadFrequently:true}); xa.drawImage(a,0,0);
+        const cb=document.createElement('canvas'); cb.width=w; cb.height=h; const xb=cb.getContext('2d',{willReadFrequently:true}); xb.drawImage(b,0,0);
+        const A=xa.getImageData(0,0,w,h).data, IB=xb.getImageData(0,0,w,h), B=IB.data, n=w*h, M=new Uint8Array(n);
+        for(let p=0,q=0;p<n;p++,q+=4){ const r=A[q], g=A[q+1], bl=A[q+2]; if(r>150&&g<120&&bl<120&&(Math.abs(r-B[q])+Math.abs(g-B[q+1])+Math.abs(bl-B[q+2]))>90) M[p]=1; }
+        const kf=w/laius, mk=Object.values(T).filter(v=>v&&v[0]===+i).map(v=>[v[5]*kf,v[6]*kf]);
+        let ikoone=0;
+        KA.forEach(k=>{ const x0=k[0], y0=k[1], kw=k[2], kh=k[3]; let c=0; for(let y=y0;y<y0+kh;y++){ const o=y*w; for(let x=x0;x<x0+kw;x++) c+=M[o+x]; }
+          if(c<0.3*kw*kh) return; ikoone++;
+          const cx=x0+kw/2, cy=y0+kh/2, hulkuv=!mk.some(m=>Math.abs(cx-m[0])<40&&Math.abs(cy-m[1])<40), e=hulkuv?30:3;
+          for(let y=Math.max(0,y0-e);y<Math.min(h,y0+kh+e);y++){ const o=y*w; for(let x=Math.max(0,x0-e);x<Math.min(w,x0+kw+e);x++) M[o+x]=0; } });
+        if(!ikoone) continue;   /* sellel lehel vanu märke ei ole – ei puutu */
+        let px=0;
+        for(let y=1;y<h-1;y++){ const o=y*w; for(let x=1;x<w-1;x++){ const p=o+x; if(M[p]===1||M[p-1]===1||M[p+1]===1||M[p-w]===1||M[p+w]===1){ const q=p*4; B[q]=A[q]; B[q+1]=A[q+1]; B[q+2]=A[q+2]; if(M[p]===1) px++; } } }
+        if(px<40){ delete J[i]; continue; }   /* lehel olid ainult ristid vanade märkide peal */
+        xb.putImageData(IB,0,0); J[i]=cb.toDataURL('image/jpeg',0.85);
+      }
+      if(!Object.keys(J).length) rec.joonised=null;
+    }catch(e){ return; }
+  }
+  rec.p1230=1; try{ await skeemPane(rec); }catch(e){}
 }
 function suurLehed(m){ const c=SUURED_SKEEMID[m]; return c && window[c.muutuja]; }
 function suurSkeemidOlemas(m){ const c=SUURED_SKEEMID[m]; return !c || (suurLehed(m) && c.votmed.every(k=>plaanid[k]&&plaanid[k].lehed.length)); }
@@ -1365,7 +1400,7 @@ function suurSkeemidLae(m){
       const LEHED=suurLehed(m);
       try{ await skeemidValmis; }catch(e){}
       if(m==='VJ'){ try{ await vjPaik1229(LEHED); }catch(e){} }
-      if(m==='RARA'){ try{ await raraTaasta1230(LEHED); }catch(e){} }
+      if(m==='RARA'){ try{ await raraTaasta1230(LEHED); }catch(e){} try{ await raraPuhasta1230(LEHED); }catch(e){} }
       c.votmed.forEach(k=>{
         VAIKEPLAANID[k].lehed=LEHED.slice();
         /* alati äpiga kaasas olevad pildid; salvestatud pliiatsimärkmetega lehed peale */
